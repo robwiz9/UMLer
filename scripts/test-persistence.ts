@@ -144,6 +144,24 @@ assert(
   "migrated connector labels are removed",
 );
 
+const wrongKindScene = structuredClone(communicationScene);
+const wrongArrow = Object.values(wrongKindScene.nodes).find(
+  (node) => node.kind === "circuitJunction" && node.measurement?.kind === "arrow",
+);
+if (wrongArrow?.kind !== "circuitJunction" || wrongArrow.measurement === undefined) {
+  throw new Error("communication fixture arrow missing");
+}
+(wrongArrow.measurement as { kind: string }).kind = "current";
+const repairedArrowScene = deserializeSceneFile(JSON.stringify(wrongKindScene));
+const repairedArrow = Object.values(repairedArrowScene.nodes).find(
+  (node) => node.id === wrongArrow.id,
+);
+assert(
+  repairedArrow?.kind === "circuitJunction" &&
+    repairedArrow.measurement?.kind === "arrow",
+  "communication arrow measurements are repaired during project load",
+);
+
 const project = deserializeProjectFile(
   serializeProjectFile(scenes, activeScene.id),
 );

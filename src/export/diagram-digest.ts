@@ -365,7 +365,7 @@ const readInstructions = (
     ],
     "uml-state-machine": [
       "# S=state, P=pseudostate, T=transition.",
-      "# contains= lists substates. T uses trigger=, guard=, effect=.",
+      "# contains= lists substates. T uses trigger=, guard=, effect=, plus visible label fields.",
     ],
     circuit: [
       "# X=component, NET=electrical net, J=junction, MEASURE=measurement.",
@@ -976,6 +976,9 @@ const serializeState = (
         field("trigger", semantic?.trigger),
         field("guard", semantic?.guard),
         field("effect", semantic?.effect),
+        field("label", zoneLabel(edge, "center")),
+        field("source_label", zoneLabel(edge, "source")),
+        field("target_label", zoneLabel(edge, "target")),
         hiddenFlag(edge),
       ]),
     );

@@ -137,9 +137,27 @@ export const migrateCommunicationArrows = (
   scene: SceneDocument,
 ): SceneDocument => {
   if (scene.meta.diagramKind !== "uml-communication") return scene;
+  const nodes: Record<string, SceneNode> = { ...scene.nodes };
   const addedNodes: Record<string, SceneNode> = {};
   const edges: Record<string, SceneEdge> = { ...scene.edges };
   let changed = false;
+
+  // Communication measurements are standalone arrows. Older/incomplete
+  // project files may carry a circuit measurement kind here; normalize it so
+  // project validation accepts the node and the arrow renders correctly.
+  for (const [id, node] of Object.entries(scene.nodes)) {
+    if (
+      node.kind === "circuitJunction" &&
+      node.measurement !== undefined &&
+      node.measurement.kind !== "arrow"
+    ) {
+      nodes[id] = {
+        ...node,
+        measurement: { ...node.measurement, kind: "arrow" },
+      };
+      changed = true;
+    }
+  }
 
   for (const [id, edge] of Object.entries(scene.edges)) {
     if (edge.labels.length === 0) continue;
@@ -178,7 +196,7 @@ export const migrateCommunicationArrows = (
   if (!changed) return scene;
   return {
     ...scene,
-    nodes: { ...scene.nodes, ...addedNodes },
+    nodes: { ...nodes, ...addedNodes },
     edges,
   };
 };
