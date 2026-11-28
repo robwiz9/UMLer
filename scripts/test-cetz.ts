@@ -477,6 +477,24 @@ if (communicationFixture !== undefined) {
 }
 
 // ---------------------------------------------------------------------------
+// State pseudostate captions are part of the exported body.
+// ---------------------------------------------------------------------------
+const stateFixture = STEP1_FIXTURES.find(
+  (fixture) => fixture.scene.meta.diagramKind === "uml-state-machine",
+);
+if (stateFixture !== undefined) {
+  const stateResult = serialize(stateFixture.scene);
+  check(
+    stateResult.code.includes('[#("initial")]'),
+    "initial pseudostate label is serialized",
+  );
+  check(
+    stateResult.code.includes('[#("final")]'),
+    "final pseudostate label is serialized",
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Reference points can be left out of the generated Typst body.
 // ---------------------------------------------------------------------------
 const refScene = structuredClone(er.scene) as SceneDocument;

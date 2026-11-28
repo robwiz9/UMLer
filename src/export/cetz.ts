@@ -781,7 +781,7 @@ const drawShape = (
           level,
           circleCall(p, centerPoint, Math.max(3, radius * 0.55), ink, null, scale),
         );
-        return;
+        break;
       case "final":
         writer.push(
           level,
@@ -791,7 +791,7 @@ const drawShape = (
           level,
           circleCall(p, centerPoint, Math.max(2, radius * 0.58), ink, null, scale),
         );
-        return;
+        break;
       case "choice": {
         const points: Point[] = [
           { x: centerPoint.x, y: frame.y },
@@ -804,7 +804,7 @@ const drawShape = (
           fill: { color: "#ffffff" },
         });
         if (call !== null) writer.push(level, call);
-        return;
+        break;
       }
       case "fork":
       case "join": {
@@ -815,7 +815,7 @@ const drawShape = (
           height: frame.height * 0.2,
         };
         writer.push(level, shapedRect(p, scale, bar, ink, null));
-        return;
+        break;
       }
       case "terminate": {
         const stroke: StrokeStyle = { color: "#111111", width: 1.4, pattern: "solid" };
@@ -832,15 +832,20 @@ const drawShape = (
           const call = lineCall(p, [a, b], stroke, scale);
           if (call !== null) writer.push(level, call);
         }
-        return;
+        break;
       }
       default:
         writer.push(
           level,
           circleCall(p, centerPoint, Math.max(3, radius * 0.5), { color: "#ffffff" }, inkStroke, scale),
         );
-        return;
+        break;
     }
+    // Pseudostate names are free labels around the symbol (for example the
+    // "Initial state" and "Final state" captions); they are part of the export.
+    const label = textAt(p, scale, layout.text, p.center(layout.textFrame), "center");
+    if (label !== null) writer.push(level, label);
+    return;
   }
 
   if (node.kind === "relationship") {
