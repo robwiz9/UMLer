@@ -13,6 +13,7 @@ import type { LayoutSnapshot } from "./layout.ts";
 import { DEFAULT_THEME, type Theme } from "./styles.ts";
 import { rect, type Rect } from "./geometry.ts";
 import { DEFAULT_CIRCUIT, type CircuitSettings } from "./circuit.ts";
+import type { ExportSettings } from "../export/page.ts";
 
 export type DiagramKind =
   | "er"
@@ -113,6 +114,8 @@ export interface SceneDocument {
   readonly assets: Readonly<Record<string, ImageAsset>>;
   /** Present on circuit scenes; absent means the IEC/default settings apply. */
   readonly circuit?: CircuitSettings;
+  /** Per-scene Typst export panel settings saved with the project. */
+  readonly exportSettings?: ExportSettings;
 }
 
 export interface EditorSession {

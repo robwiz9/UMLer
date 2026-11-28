@@ -13,6 +13,7 @@ import {
   serializeProjectFile,
   serializeSceneFile,
 } from "../src/model/persistence.ts";
+import { DEFAULT_EXPORT_SETTINGS } from "../src/export/page.ts";
 
 let checked = 0;
 
@@ -57,6 +58,40 @@ for (const scene of scenes) {
 
 const activeScene = scenes[3];
 if (activeScene === undefined) throw new Error("fixture set is missing the sequence scene");
+
+const settingsScene = {
+  ...firstScene,
+  exportSettings: {
+    ...DEFAULT_EXPORT_SETTINGS,
+    label: "Custom export",
+    diagramId: "fig-custom",
+    scope: "selection" as const,
+    excludeReferencePoints: true,
+    handle: { name: "authorized.typ" },
+  },
+};
+const settingsProjectText = serializeProjectFile([settingsScene], settingsScene.id);
+const settingsProjectJson = JSON.parse(settingsProjectText) as {
+  scenes: readonly {
+    exportSettings?: Record<string, unknown>;
+  }[];
+};
+const persistedSettings = settingsProjectJson.scenes[0]?.exportSettings;
+assert(persistedSettings?.label === "Custom export", "project keeps the per-scene export label");
+assert(persistedSettings?.scope === "diagram", "selection scope is not persisted");
+assert(persistedSettings?.handle === undefined, "filesystem handles are not persisted");
+const settingsRoundTrip = deserializeProjectFile(settingsProjectText);
+assert(
+  settingsRoundTrip.scenes[0]?.exportSettings?.label === "Custom export",
+  "per-scene export settings survive project import",
+);
+const settingsSceneFile = deserializeSceneFile(serializeSceneFile(settingsScene));
+assert(
+  settingsSceneFile.exportSettings?.diagramId === "fig-custom" &&
+    settingsSceneFile.exportSettings.scope === "diagram",
+  "scene files persist sanitized per-scene settings",
+);
+
 const project = deserializeProjectFile(
   serializeProjectFile(scenes, activeScene.id),
 );

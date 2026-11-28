@@ -42,6 +42,9 @@ const restoreRevision = (
   current: SceneDocument,
 ): SceneDocument => ({
   ...snapshot,
+  // Export settings are panel preferences, not diagram history. Keep the
+  // present values when stepping through undo/redo snapshots.
+  exportSettings: current.exportSettings,
   revision: current.revision + 1,
   meta: { ...snapshot.meta, updatedAt: new Date().toISOString() },
 });
@@ -139,9 +142,23 @@ export const useSceneHistory = (initial: SceneDocument) => {
     }));
   }, []);
 
+  /**
+   * Replace the present scene without adding a local undo step or clearing
+   * redo. Used for per-scene panel settings that are not diagram edits.
+   */
+  const updatePresent = useCallback((updater: SceneUpdater) => {
+    setHistory((current) => {
+      const next =
+        typeof updater === "function" ? updater(current.present) : updater;
+      if (next === current.present) return current;
+      return { ...current, present: next };
+    });
+  }, []);
+
   return {
     scene: history.present,
     setScene: update,
+    updatePresent,
     undo,
     redo,
     reset,

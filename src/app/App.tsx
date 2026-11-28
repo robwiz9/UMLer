@@ -53,11 +53,10 @@ import {
 import { ProjectImportDialog } from "./ProjectImportDialog.tsx";
 import { SaveFilePromptDialog } from "./SaveFilePromptDialog.tsx";
 import { CETZ_EXPORT_VERSION, serializeSceneToCetz } from "../export/cetz.ts";
+import type { ExportSettings } from "../export/page.ts";
+import { defaultDiagramId } from "../export/page.ts";
 import { loadExportFileBinding } from "./export-file-storage.ts";
-import {
-  defaultExportSettingsForScene,
-  loadSceneExportSettings,
-} from "./typst-export-settings.ts";
+import { resolveSceneExportSettings } from "./typst-export-settings.ts";
 import {
   ensureWritePermission,
   loadSaveFileBaseline,
@@ -237,6 +236,15 @@ const cloneSceneAs = (source: SceneDocument, title: string): SceneDocument => {
     nodes: { ...source.nodes },
     edges: { ...source.edges },
     assets: { ...source.assets },
+    ...(source.exportSettings === undefined
+      ? {}
+      : {
+          exportSettings: {
+            ...source.exportSettings,
+            label: undefined,
+            diagramId: defaultDiagramId(title),
+          },
+        }),
   };
 };
 
@@ -660,6 +668,7 @@ export const App = () => {
   const {
     scene,
     setScene,
+    updatePresent,
     undo,
     redo,
     reset: resetHistory,
@@ -1079,6 +1088,10 @@ export const App = () => {
   const exportAssets = useMemo(
     () => ({ ...scene.assets, ...assetLibrary }),
     [scene.assets, assetLibrary],
+  );
+  const sceneExportSettings = useMemo(
+    () => resolveSceneExportSettings(scene),
+    [scene.exportSettings, scene.id, scene.meta.title],
   );
 
   const loadScene = useCallback((sceneId: string) => {
@@ -2213,8 +2226,7 @@ export const App = () => {
     async (notify = true, shortcut = false): Promise<void> => {
     const binding = await loadExportFileBinding(scene.id);
     if (binding === null || !binding.automatic) return;
-    const settings =
-      loadSceneExportSettings(scene.id) ?? defaultExportSettingsForScene(scene);
+    const settings = sceneExportSettings;
     if (settings.scope !== "diagram") return;
     try {
       const result = serializeSceneToCetz({
@@ -2244,7 +2256,7 @@ export const App = () => {
         "error",
       );
     }
-  }, [exportAssets, layout, scene, showToast]);
+  }, [exportAssets, layout, scene, sceneExportSettings, showToast]);
 
   const writePendingLocalSave = useCallback(
     async (snapshot: ProjectSnapshot): Promise<void> => {
@@ -4606,6 +4618,18 @@ export const App = () => {
     [],
   );
 
+  const handleExportSettingsChange = useCallback(
+    (settings: ExportSettings) => {
+      updatePresent((current) => {
+        if (JSON.stringify(current.exportSettings) === JSON.stringify(settings)) {
+          return current;
+        }
+        return { ...current, exportSettings: settings };
+      });
+    },
+    [updatePresent],
+  );
+
   const handleSetEdgeLabelStyle = useCallback(
     (edgeId: string, zone: EdgeLabelZone, style: TextStyleOverride | undefined) => {
       setScene((current) => setEdgeLabelTextStyle(current, asEdgeId(edgeId), zone, style));
@@ -5332,12 +5356,15 @@ export const App = () => {
 
         {codePanelVisible ? (
           <CodePanel
+            key={scene.id}
             scene={scene}
             layout={layout}
             selectedNodeIds={selectedNodeIds}
             selectedEdgeId={selectedEdgeId}
             selectedEdgeIds={selectedEdgeIds}
             assets={exportAssets}
+            exportSettings={sceneExportSettings}
+            onExportSettingsChange={handleExportSettingsChange}
             onClose={() => setCodePanelVisible(false)}
           />
         ) : null}
