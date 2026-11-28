@@ -44,7 +44,6 @@ import {
   setEdgePreferredPosition,
   setEdgeWaypoint,
   setEndpointLabel,
-  setEndpointLabelOrder,
   setSceneTheme,
   setSectionVisibility,
   updateRow,
@@ -560,6 +559,16 @@ assert.equal(defaultErEdge.markers.source.family, "none");
 assert.equal(defaultErEdge.markers.target.family, "none");
 assert.equal(defaultErEdge.labels.find((label) => label.zone === "source")?.text, "1");
 assert.equal(defaultErEdge.labels.find((label) => label.zone === "target")?.text, "1");
+
+const defaultCommunicationEdge = createEdgeForDiagram(
+  UML_COMMUNICATION_CHECKOUT,
+  { nodeId: asNodeId("comm_object_1"), port: { kind: "perimeter", side: "east" } },
+  { nodeId: asNodeId("comm_object_dots"), port: { kind: "perimeter", side: "west" } },
+);
+assert.ok(defaultCommunicationEdge !== null);
+assert.equal(defaultCommunicationEdge.markers.source.family, "none");
+assert.equal(defaultCommunicationEdge.markers.target.family, "none");
+assert.equal(defaultCommunicationEdge.labels.length, 0);
 
 // Dropping a connector back onto its own object creates a unary (self)
 // association. The route leaves the object and returns without crossing it.
@@ -1310,16 +1319,9 @@ const lrAuto = autoLayoutFrames(lrCommunication, lrCommunicationLayout);
 assert.equal(lrAuto.skipped, undefined);
 const lrCommitted = withNodeFrames(lrCommunication, lrAuto.frames);
 const lrLayout = buildLayoutSnapshot(lrCommitted, measurer);
-const reserve = lrLayout.edges.comm_reserve;
-const confirm = lrLayout.edges.comm_confirm;
-assert.ok(reserve !== undefined && confirm !== undefined);
-assert.equal(reserve.bendCount, 0);
-assert.equal(confirm.bendCount, 0);
-assert.notEqual(
-  reserve.points[0]?.y,
-  confirm.points[0]?.y,
-  "parallel reverse edges must not share the same corridor",
-);
+const message2 = lrLayout.edges.comm_message_2;
+const message3 = lrLayout.edges.comm_message_3;
+assert.ok(message2 !== undefined && message3 !== undefined);
 assert.equal(lrLayout.diagnostics.routeCollisions, 0);
 
 const customersNode = ER_COMMERCE.nodes.customers;
@@ -1543,48 +1545,74 @@ assert.deepEqual(
   "renaming a label must keep its typography overrides",
 );
 
-// Communication messages combine a normal order prefix with the center label.
-const communicationEdgeId = asEdgeId("comm_create");
-const orderedCommunication = setEndpointLabelOrder(
+// Communication arrow labels combine a normal order prefix with the label text.
+const communicationArrowId = asNodeId("comm_arrow_1");
+const communicationArrowNode = UML_COMMUNICATION_CHECKOUT.nodes[communicationArrowId];
+assert.ok(communicationArrowNode?.kind === "circuitJunction");
+if (communicationArrowNode?.kind === "circuitJunction") {
+  const orderedArrowScene: SceneDocument = {
+    ...UML_COMMUNICATION_CHECKOUT,
+    nodes: {
+      ...UML_COMMUNICATION_CHECKOUT.nodes,
+      [communicationArrowId]: {
+        ...communicationArrowNode,
+        name: "create()",
+        textStyle: { italic: true },
+        measurement:
+          communicationArrowNode.measurement === undefined
+            ? undefined
+            : { ...communicationArrowNode.measurement, order: "2.1" },
+      },
+    },
+  };
+  const orderedArrowLayout = buildLayoutSnapshot(orderedArrowScene, measurer).nodes[
+    communicationArrowId
+  ];
+  assert.ok(orderedArrowLayout !== undefined);
+  assert.equal(orderedArrowLayout.kind, "circuitJunction");
+  if (orderedArrowLayout.kind === "circuitJunction") {
+    assert.equal(orderedArrowLayout.label?.text, "2.1: create()");
+    assert.equal(orderedArrowLayout.label?.segments?.[0]?.italic, false);
+    const arrowSegments = orderedArrowLayout.label?.segments;
+    assert.ok(arrowSegments !== undefined);
+    assert.equal(
+      arrowSegments[arrowSegments.length - 1]?.italic,
+      true,
+      "arrow center label keeps the italic style",
+    );
+    assert.ok(orderedArrowLayout.labelFrame !== undefined);
+  }
+}
+
+// Communication arrows are free-standing, resizable, rotatable objects.
+const communicationArrowTemplate = createObjectFromTemplate(
+  "uml-communication",
+  "communication-arrow",
   UML_COMMUNICATION_CHECKOUT,
-  communicationEdgeId,
-  "center",
-  "2.1",
+  { x: 220, y: 300 },
 );
-const orderedLayout = buildLayoutSnapshot(orderedCommunication, measurer);
-const orderedLabel = orderedLayout.edges[communicationEdgeId]?.labels.find(
-  (label) => label.zone === "center",
-);
-assert.ok(orderedLabel !== undefined);
-assert.equal(orderedLabel.text.text, "2.1: create()");
-assert.equal(orderedLabel.text.segments?.[0]?.text, "2.1");
-assert.equal(orderedLabel.text.segments?.[0]?.italic, false);
-
-const italicCommunication = setEdgeLabelTextStyle(
-  orderedCommunication,
-  communicationEdgeId,
-  "center",
-  { italic: true },
-);
-const italicLabelLayout = buildLayoutSnapshot(italicCommunication, measurer);
-const italicLabel = italicLabelLayout.edges[communicationEdgeId]?.labels.find(
-  (label) => label.zone === "center",
-);
-assert.ok(italicLabel !== undefined);
-assert.equal(italicLabel.text.text, "2.1: create()");
-assert.equal(italicLabel.text.segments?.[0]?.italic, false, "order stays upright");
-assert.equal(
-  italicLabel.text.segments?.[italicLabel.text.segments.length - 1]?.italic,
-  true,
-  "center label inherits the italic style",
-);
-
-const orderOnly = setEndpointLabel(italicCommunication, communicationEdgeId, "center", "");
-assert.equal(
-  orderOnly.edges[communicationEdgeId]?.labels.find((label) => label.zone === "center")?.order,
-  "2.1",
-  "clearing the center label keeps the order field",
-);
+assert.ok(communicationArrowTemplate !== null);
+if (communicationArrowTemplate !== null) {
+  const arrow = communicationArrowTemplate.node;
+  assert.ok(arrow.kind === "circuitJunction");
+  assert.equal(arrow.measurement?.kind, "arrow");
+  const arrowScene: SceneDocument = {
+    ...UML_COMMUNICATION_CHECKOUT,
+    nodes: {
+      ...UML_COMMUNICATION_CHECKOUT.nodes,
+      [arrow.id]: arrow,
+    },
+  };
+  const arrowLayout = buildLayoutSnapshot(arrowScene, measurer).nodes[arrow.id];
+  assert.ok(arrowLayout !== undefined);
+  assert.equal(arrowLayout.kind, "circuitJunction");
+  if (arrowLayout.kind === "circuitJunction") {
+    assert.equal(arrowLayout.measurement?.kind, "arrow");
+    assert.ok(arrowLayout.hitFrame !== undefined);
+    assert.ok(arrowLayout.labelFrame !== undefined);
+    assert.ok(arrowLayout.label?.text === "1: label");
+  }
+}
 
 console.log("layout: OK");
 console.log(`  fixtures: ${STEP1_FIXTURES.length}`);

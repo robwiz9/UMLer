@@ -18,8 +18,8 @@ interface EdgeInspectorProps {
   readonly focusToken?: number;
   readonly labelTextStyle: TextStyle;
   readonly onSetLabel: (zone: EdgeLabelZone, text: string) => void;
-  readonly onSetLabelOrder?: (zone: EdgeLabelZone, order: string) => void;
   readonly onSetLabelStyle: (zone: EdgeLabelZone, style: TextStyleOverride | undefined) => void;
+  readonly onAddArrow?: () => void;
   readonly onConvertCenterLabel?: () => void;
   readonly onSetStrokePattern: (pattern: StrokePattern) => void;
   readonly onSetStrokeWidth: (width: number) => void;
@@ -44,7 +44,6 @@ const ROUTES: readonly EdgeRoutingMode[] = ["orthogonal", "straight"];
 const CLASS_STEREOTYPES = ["« use »", "« instantiate »"] as const;
 const USE_CASE_STEREOTYPES = ["« include »", "« extend »"] as const;
 const SEQUENCE_STEREOTYPES = ["« instantiate »", "« destroy »"] as const;
-const COMMUNICATION_STEREOTYPES = ["« create »", "« destroy »"] as const;
 const ER_STEREOTYPES = ["« identifies »"] as const;
 
 const LinePatternPreview = ({ pattern }: { readonly pattern: StrokePattern }) => (
@@ -73,8 +72,8 @@ export const EdgeInspector = ({
   focusToken = 0,
   labelTextStyle,
   onSetLabel,
-  onSetLabelOrder,
   onSetLabelStyle,
+  onAddArrow,
   onConvertCenterLabel,
   onSetStrokePattern,
   onSetStrokeWidth,
@@ -96,8 +95,6 @@ export const EdgeInspector = ({
   }, [focusToken]);
   const labelFor = (zone: EdgeLabelZone): string =>
     edge.labels.find((label) => label.zone === zone)?.text ?? "";
-  const orderFor = (zone: EdgeLabelZone): string =>
-    edge.labels.find((label) => label.zone === zone)?.order ?? "";
   const labelStyleFor = (zone: EdgeLabelZone): TextStyleOverride | undefined =>
     edge.labels.find((label) => label.zone === zone)?.textStyle;
   const isCircuit = variant === "circuit" || edge.semantic.family === "circuit";
@@ -109,11 +106,9 @@ export const EdgeInspector = ({
       ? USE_CASE_STEREOTYPES
       : diagramKind === "uml-sequence"
         ? SEQUENCE_STEREOTYPES
-        : diagramKind === "uml-communication"
-          ? COMMUNICATION_STEREOTYPES
-          : diagramKind === "er" && erWeakEntity
-            ? ER_STEREOTYPES
-            : [];
+        : diagramKind === "er" && erWeakEntity
+          ? ER_STEREOTYPES
+          : [];
   const applyStereotype = (stereotype: string): void => {
     onSetLabel("center", stereotype);
     onSetLabelStyle("center", {
@@ -121,21 +116,19 @@ export const EdgeInspector = ({
       italic: true,
     });
   };
-  const centerField = (
+  const centerField = isCommunication ? (
+    <button
+      type="button"
+      className="primary-action"
+      onClick={onAddArrow}
+      disabled={onAddArrow === undefined}
+      title="Add a stand-alone arrow parallel to this connector"
+    >
+      Add Arrow
+    </button>
+  ) : (
     <>
-      <div className={`center-label-row${isCommunication ? " communication-label-row" : ""}`}>
-        {isCommunication ? (
-          <label className="field-label order-field">
-            Order
-            <input
-              id={`${idPrefix}-edge-${edge.id}-order-label`}
-              name={`${idPrefix}-edge-${edge.id}-order-label`}
-              value={orderFor("center")}
-              placeholder="2.1"
-              onChange={(event) => onSetLabelOrder?.("center", event.target.value)}
-            />
-          </label>
-        ) : null}
+      <div className="center-label-row">
         <label className="field-label">
           {isCircuit ? "Wire label" : "Center label"}
           <input
@@ -146,13 +139,7 @@ export const EdgeInspector = ({
             data-label-scope="edge"
             data-label-edge-id={edge.id}
             data-label-delete-only-empty={isCircuit ? undefined : "true"}
-            placeholder={
-              isCircuit
-                ? "e.g. out or V_1"
-                : isCommunication
-                  ? "e.g. foo()"
-                  : "relationship name"
-            }
+            placeholder={isCircuit ? "e.g. out or V_1" : "relationship name"}
             onChange={(event) => onSetLabel("center", event.target.value)}
           />
         </label>
@@ -277,6 +264,16 @@ export const EdgeInspector = ({
   }
 
   if (compact) {
+    return (
+      <div className="edge-inspector">
+        {centerField}
+        {lineControls}
+        {deleteButton}
+      </div>
+    );
+  }
+
+  if (isCommunication) {
     return (
       <div className="edge-inspector">
         {centerField}

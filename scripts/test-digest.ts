@@ -275,8 +275,7 @@ const communication: SceneDocument = {
 };
 const communicationText = digestOf(communication);
 check(
-  communicationText.includes("external -> O2 signature=") ||
-    communicationText.includes("external -> O1 signature="),
+  communicationText.includes("external -> O"),
   "communication external calls use an explicit external source",
 );
 

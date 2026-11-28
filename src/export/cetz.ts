@@ -1152,6 +1152,87 @@ const drawCircuitComponent = (
   }
 };
 
+const drawMeasurementArrow = (
+  writer: Writer,
+  level: number,
+  p: Projector,
+  scale: number,
+  node: CircuitJunctionNode,
+  layout: CircuitJunctionLayout,
+): void => {
+  const measurement = node.measurement;
+  if (measurement === undefined) return;
+  const radians = ((node.rotation ?? 0) * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  const halfWidth = Math.max(6, layout.frame.width / 2);
+  const halfHeight = Math.max(3, layout.frame.height / 2);
+  const localToScene = (x: number, y: number): Point => ({
+    x:
+      layout.center.x +
+      (measurement.mirrorX === true ? -x : x) * cos -
+      (measurement.mirrorY === true ? -y : y) * sin,
+    y:
+      layout.center.y +
+      (measurement.mirrorX === true ? -x : x) * sin +
+      (measurement.mirrorY === true ? -y : y) * cos,
+  });
+  const localVectorToScene = (x: number, y: number): Point => ({
+    x: (measurement.mirrorX === true ? -x : x) * cos -
+      (measurement.mirrorY === true ? -y : y) * sin,
+    y: (measurement.mirrorX === true ? -x : x) * sin +
+      (measurement.mirrorY === true ? -y : y) * cos,
+  });
+  const ordered = measurement.kind === "current" || measurement.kind === "arrow"
+    ? [
+        localToScene(-halfWidth, 0),
+        localToScene(halfWidth, 0),
+      ]
+    : measurement.kind === "loop-current"
+      ? (() => {
+          const radius = Math.min(halfWidth, halfHeight);
+          return Array.from({ length: 28 }, (_, index) => {
+            const t = Math.PI / 2 + (Math.PI * 1.5 * index) / 27;
+            return localToScene(radius * Math.cos(t), radius * Math.sin(t));
+          });
+        })()
+      : Array.from({ length: 19 }, (_, index) => {
+          const t = (Math.PI * (index + 1)) / 20;
+          return localToScene(
+            -halfWidth * Math.cos(t),
+            -halfHeight * Math.sin(t),
+          );
+        });
+  if (measurement.reverse) ordered.reverse();
+  const line = lineCall(p, ordered, node.style.stroke, scale);
+  if (line !== null) writer.push(level, line);
+  const tip = ordered[ordered.length - 1];
+  if (tip === undefined) return;
+  let ux: number;
+  let uy: number;
+  if (measurement.kind === "loop-current") {
+    const tangent = localVectorToScene(0, measurement.reverse ? -1 : 1);
+    const tangentLength = Math.hypot(tangent.x, tangent.y) || 1;
+    ux = tangent.x / tangentLength;
+    uy = tangent.y / tangentLength;
+  } else {
+    const previous = ordered[Math.max(0, ordered.length - 4)];
+    if (previous === undefined) return;
+    const length = Math.hypot(tip.x - previous.x, tip.y - previous.y) || 1;
+    ux = (tip.x - previous.x) / length;
+    uy = (tip.y - previous.y) / length;
+  }
+  const back = { x: tip.x - ux * 6, y: tip.y - uy * 6 };
+  const normal = { x: -uy, y: ux };
+  const head: readonly Point[] = [
+    { x: back.x + normal.x * 2.8, y: back.y + normal.y * 2.8 },
+    tip,
+    { x: back.x - normal.x * 2.8, y: back.y - normal.y * 2.8 },
+  ];
+  const headLine = lineCall(p, head, node.style.stroke, scale);
+  if (headLine !== null) writer.push(level, headLine);
+};
+
 const drawCircuitJunction = (
   writer: Writer,
   level: number,
@@ -1160,7 +1241,9 @@ const drawCircuitJunction = (
   node: CircuitJunctionNode,
   layout: CircuitJunctionLayout,
 ): void => {
-  if (!layout.connected) {
+  if (node.measurement !== undefined) {
+    drawMeasurementArrow(writer, level, p, scale, node, layout);
+  } else if (!layout.connected) {
     writer.push(
       level,
       circleCall(
@@ -1198,6 +1281,12 @@ const drawCircuitJunction = (
     );
   }
   if (layout.label !== undefined && layout.labelFrame !== undefined) {
+    if (node.measurement?.kind === "arrow") {
+      writer.push(
+        level,
+        shapedRect(p, scale, layout.labelFrame, node.style.fill, null, 2),
+      );
+    }
     const text = textAt(p, scale, layout.label, p.center(layout.labelFrame), "center");
     if (text !== null) writer.push(level, text);
   }

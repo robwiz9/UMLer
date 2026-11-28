@@ -11,7 +11,8 @@ import { buildLayoutSnapshot } from "../src/layout/build-layout.ts";
 import { FixedTextMeasurer } from "../src/layout/text.ts";
 import { serializeSceneToCetz } from "../src/export/cetz.ts";
 import { createEdgeForDiagram } from "../src/model/edge-create.ts";
-import { insertEdge, setEdgeLabelTextStyle } from "../src/model/edits.ts";
+import { insertEdge } from "../src/model/edits.ts";
+import { createObjectFromTemplate } from "../src/model/object-catalog.ts";
 import {
   DEFAULT_EXPORT_SETTINGS,
   pageSize,
@@ -22,7 +23,7 @@ import {
 import type { SceneDocument } from "../src/model/scene.ts";
 import type { SceneNode } from "../src/model/nodes.ts";
 import { NO_MARKER } from "../src/model/edges.ts";
-import { asEdgeId, asNodeId } from "../src/model/ids.ts";
+import { asNodeId } from "../src/model/ids.ts";
 import { DEFAULT_THEME } from "../src/model/styles.ts";
 
 let passed = 0;
@@ -452,27 +453,68 @@ if (useCase !== undefined) {
 }
 
 // ---------------------------------------------------------------------------
-// Communication labels combine a normal order prefix with an italic message.
+// Communication arrow labels combine a normal order prefix with an italic message.
 // ---------------------------------------------------------------------------
 const communicationFixture = STEP1_FIXTURES.find(
   (fixture) => fixture.scene.meta.diagramKind === "uml-communication",
 );
 if (communicationFixture !== undefined) {
-  const communicationEdgeId = asEdgeId("comm_create");
-  const italicCommunication = setEdgeLabelTextStyle(
-    communicationFixture.scene,
-    communicationEdgeId,
-    "center",
-    { italic: true },
+  const communicationArrowId = asNodeId("comm_arrow_1");
+  const communicationArrowNode = communicationFixture.scene.nodes[communicationArrowId];
+  if (communicationArrowNode?.kind === "circuitJunction") {
+    const italicCommunication: SceneDocument = {
+      ...communicationFixture.scene,
+      nodes: {
+        ...communicationFixture.scene.nodes,
+        [communicationArrowId]: {
+          ...communicationArrowNode,
+          textStyle: { italic: true },
+        },
+      },
+    };
+    const communicationResult = serialize(italicCommunication);
+    check(
+      communicationResult.code.includes('#text(style: "normal")[#("1")]'),
+      "communication order stays upright",
+    );
+    check(
+      communicationResult.code.includes('#text(style: "italic")[#("create()")]'),
+      "communication message text is italic",
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Communication arrows are exported as standalone arrow objects with labels.
+// ---------------------------------------------------------------------------
+const communicationArrowResult = (() => {
+  const fixture = STEP1_FIXTURES.find(
+    (entry) => entry.scene.meta.diagramKind === "uml-communication",
   );
-  const communicationResult = serialize(italicCommunication);
+  if (fixture === undefined) return null;
+  const created = createObjectFromTemplate(
+    "uml-communication",
+    "communication-arrow",
+    fixture.scene,
+    { x: 240, y: 300 },
+  );
+  if (created === null) return null;
+  const scene: SceneDocument = {
+    ...fixture.scene,
+    nodes: { ...fixture.scene.nodes, [created.node.id]: created.node },
+  };
+  return serialize(scene);
+})();
+if (communicationArrowResult !== null) {
   check(
-    communicationResult.code.includes('#text(style: "normal")[#("1")]'),
-    "communication order stays upright",
+    communicationArrowResult.code.includes('[#("label")]'),
+    "communication arrow label is serialized",
   );
   check(
-    communicationResult.code.includes('#text(style: "italic")[#("create()")]'),
-    "communication message text is italic",
+    communicationArrowResult.selection.nodes.some(
+      (node) => node.kind === "circuitJunction" && node.measurement?.kind === "arrow",
+    ),
+    "communication arrow is part of the export",
   );
 }
 

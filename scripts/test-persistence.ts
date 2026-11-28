@@ -5,7 +5,7 @@
  */
 
 import { STEP1_FIXTURES } from "../src/fixtures/index.ts";
-import { asAssetId, asSceneId } from "../src/model/ids.ts";
+import { asAssetId, asEdgeId, asLabelId, asSceneId } from "../src/model/ids.ts";
 import {
   deserializeProjectFile,
   deserializeSceneFile,
@@ -90,6 +90,58 @@ assert(
   settingsSceneFile.exportSettings?.diagramId === "fig-custom" &&
     settingsSceneFile.exportSettings.scope === "diagram",
   "scene files persist sanitized per-scene settings",
+);
+
+// Communication connector labels migrate to standalone arrows on load.
+const communicationScene = scenes.find(
+  (scene) => scene.meta.diagramKind === "uml-communication",
+);
+if (communicationScene === undefined) {
+  throw new Error("fixture set is missing the communication scene");
+}
+const legacyEdgeId = asEdgeId("comm_message_1");
+const legacyEdge = communicationScene.edges[legacyEdgeId];
+if (legacyEdge === undefined) throw new Error("communication fixture edge missing");
+const legacyScene = {
+  ...communicationScene,
+  nodes: Object.fromEntries(
+    Object.entries(communicationScene.nodes).filter(
+      ([, node]) => node.kind !== "circuitJunction",
+    ),
+  ),
+  edges: {
+    ...communicationScene.edges,
+    [legacyEdgeId]: {
+      ...legacyEdge,
+      labels: [
+        {
+          id: asLabelId("label_legacy_comm"),
+          zone: "center" as const,
+          text: "1: create()",
+          anchor: { kind: "edgePoint" as const, t: 0.5 },
+          offset: { x: 0, y: -12 },
+          locked: false,
+          visible: true,
+        },
+      ],
+    },
+  },
+};
+const migratedCommunication = deserializeSceneFile(JSON.stringify(legacyScene));
+const migratedArrows = Object.values(migratedCommunication.nodes).filter(
+  (node) => node.kind === "circuitJunction" && node.measurement?.kind === "arrow",
+);
+assert(migratedArrows.length === 1, "legacy connector label becomes one arrow");
+const migratedArrow = migratedArrows[0];
+assert(
+  migratedArrow?.kind === "circuitJunction" &&
+    migratedArrow.name === "create()" &&
+    migratedArrow.measurement?.order === "1",
+  "migrated arrow carries the connector order and text",
+);
+assert(
+  migratedCommunication.edges[legacyEdgeId]?.labels.length === 0,
+  "migrated connector labels are removed",
 );
 
 const project = deserializeProjectFile(

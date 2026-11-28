@@ -22,6 +22,7 @@ import {
   persistableExportSettings,
   type ExportSettings,
 } from "../export/page.ts";
+import { migrateCommunicationArrows } from "./communication-arrows.ts";
 
 export const SCENE_FILE_FORMAT = "umler.scene";
 export const PROJECT_FILE_FORMAT = "umler.project";
@@ -241,9 +242,10 @@ const readScene = (
           ),
         }),
   } as unknown as SceneDocument);
+  const migrated = migrateCommunicationArrows(candidate);
   let diagnostics: readonly Diagnostic[];
   try {
-    diagnostics = validateScene(candidate);
+    diagnostics = validateScene(migrated);
   } catch {
     throw new FileFormatError(`${label} has an unsupported or malformed structure.`);
   }
@@ -253,7 +255,7 @@ const readScene = (
     throw new FileFormatError(`${label} is invalid: ${formatDiagnostics(errors)}`);
   }
 
-  return candidate;
+  return migrated;
 };
 
 const readSceneFile = (root: UnknownRecord): SceneDocument => {

@@ -240,7 +240,9 @@ export const NodeFocusMenu = ({
             ? "Voltage label"
             : node.measurement.kind === "loop-current"
               ? "Loop current label"
-              : "Current label"
+              : node.measurement.kind === "arrow"
+                ? "Arrow"
+                : "Current label"
           : kindTitle[node.kind] ?? node.kind;
     const lockButton = (
       <button
@@ -510,7 +512,18 @@ export const NodeFocusMenu = ({
       );
     }
 
-    const label = node.kind === "image" ? "Caption" : node.kind === "lifeline" ? "Head label" : "Text";
+    const arrowMeasurement =
+      node.kind === "circuitJunction" && node.measurement?.kind === "arrow"
+        ? node.measurement
+        : undefined;
+    const isArrow = arrowMeasurement !== undefined;
+    const label = node.kind === "image"
+      ? "Caption"
+      : node.kind === "lifeline"
+        ? "Head label"
+        : isArrow
+          ? "Center label"
+          : "Text";
     const value = node.kind === "image"
       ? node.caption ?? ""
       : node.kind === "lifeline"
@@ -542,30 +555,72 @@ export const NodeFocusMenu = ({
             onRemove={() => onRemoveImage(node.id)}
           />
         ) : null}
-        <label className="field-label">
-          {label}
-          <input
-            id={id}
-            name={id}
-            value={value}
-            data-label-scope={
-              node.kind === "circuitComponent" || node.kind === "circuitJunction"
-                ? "node"
-                : undefined
-            }
-            data-label-node-id={
-              node.kind === "circuitComponent" || node.kind === "circuitJunction"
-                ? node.id
-                : undefined
-            }
-            placeholder={
-              node.kind === "circuitComponent" || node.kind === "circuitJunction"
-                ? 'e.g. R_1 or R_"12"'
-                : undefined
-            }
-            onChange={(event) => update(event.target.value)}
-          />
-        </label>
+        <div className={isArrow ? "center-label-row" : undefined}>
+          {isArrow && arrowMeasurement !== undefined ? (
+            <label className="field-label order-field">
+              Order
+              <input
+                id={`node-${node.id}-arrow-order`}
+                name={`node-${node.id}-arrow-order`}
+                value={arrowMeasurement.order ?? ""}
+                placeholder="2.1"
+                onChange={(event) =>
+                  onUpdateNode(node.id, {
+                    measurement: {
+                      ...arrowMeasurement,
+                      order: event.target.value,
+                    },
+                  })
+                }
+              />
+            </label>
+          ) : null}
+          <label className="field-label">
+            {label}
+            <input
+              id={id}
+              name={id}
+              value={value}
+              data-label-scope={
+                node.kind === "circuitComponent" || node.kind === "circuitJunction"
+                  ? "node"
+                  : undefined
+              }
+              data-label-node-id={
+                node.kind === "circuitComponent" || node.kind === "circuitJunction"
+                  ? node.id
+                  : undefined
+              }
+              placeholder={
+                node.kind === "circuitComponent" || node.kind === "circuitJunction"
+                  ? isArrow
+                    ? "e.g. foo()"
+                    : 'e.g. R_1 or R_"12"'
+                  : undefined
+              }
+              onChange={(event) => update(event.target.value)}
+            />
+          </label>
+        </div>
+        {isArrow ? (
+          <div className="chip-row compact" role="group" aria-label="Arrow label quick actions">
+            {(["« create »", "« destroy »"] as const).map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                className={`chip ${node.name === chip ? "on" : ""}`}
+                onClick={() =>
+                  onUpdateNode(node.id, {
+                    name: chip,
+                    textStyle: { ...(node.textStyle ?? {}), italic: true },
+                  })
+                }
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {node.kind === "circuitComponent" ? (
           <div className="circuit-rotation-controls">
             <span className="field-label">Rotation</span>
@@ -684,9 +739,12 @@ export const NodeFocusMenu = ({
           <div className="circuit-junction-controls">
             {node.measurement !== undefined ? (
               <>
-                <span className="field-label">Measurement</span>
+                <span className="field-label">
+                  {node.measurement.kind === "arrow" ? "Arrow" : "Measurement"}
+                </span>
                 <div className="circuit-rotation-row">
-                  {node.measurement.kind !== "loop-current" ? (
+                  {node.measurement.kind !== "loop-current" &&
+                  node.measurement.kind !== "arrow" ? (
                     <button
                       type="button"
                       className={`chip ${node.measurement.mirrorY === true ? "on" : ""}`}

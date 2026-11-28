@@ -59,6 +59,7 @@ export type ObjectTemplateId =
   | "final-state"
   | "choice"
   | "communication-object"
+  | "communication-arrow"
   | "lifeline"
   | "actor"
   | "use-case"
@@ -203,6 +204,14 @@ const BY_DIAGRAM: Record<DiagramKind, readonly ObjectTemplate[]> = {
       hint: "Underlined object box",
       icon: "▭",
       group: "diagram",
+    },
+    {
+      id: "communication-arrow",
+      label: "Arrow",
+      hint: "Free-standing arrow with its own movable label",
+      icon: "→",
+      group: "diagram",
+      keywords: ["arrow", "direction", "flow", "label"],
     },
     ...COMMON_TEMPLATES,
   ],
@@ -548,14 +557,21 @@ const circuitJunctionAt = (
 const circuitMeasurementAt = (
   scene: SceneDocument,
   center: Point,
-  kind: "voltage" | "current" | "loop-current",
+  kind: "voltage" | "current" | "loop-current" | "arrow",
   name: string,
   firstLabel: string,
+  order?: string,
 ): CircuitJunctionNode => {
-  const width = kind === "loop-current" ? 36 : kind === "current" ? 36 : 54;
+  const width = kind === "loop-current"
+    ? 36
+    : kind === "voltage"
+      ? 54
+      : kind === "arrow"
+        ? Math.max(18, scene.canvas.grid.size * 4)
+        : 36;
   const height = kind === "loop-current" ? 36 : 18;
   const frame = placeObjectFrame(scene, center, width, height);
-  const base = circuitJunctionAt(frame);
+  const base = circuitJunctionAt(frame, kind === "arrow" ? "none" : "filled");
   return {
     ...base,
     frame,
@@ -566,6 +582,7 @@ const circuitMeasurementAt = (
       kind,
       firstLabel,
       reverse: false,
+      ...(order === undefined ? {} : { order }),
     },
     rotation: 0,
     z: 6,
@@ -721,6 +738,17 @@ export const createObjectFromTemplate = (
       return created(pseudostateNode(placeObjectFrame(scene, center, 18, 18), "choice"));
     case "communication-object":
       return created(communicationObject(placeObjectFrame(scene, center, 180, 45)));
+    case "communication-arrow":
+      return created(
+        circuitMeasurementAt(
+          scene,
+          center,
+          "arrow",
+          "label",
+          "",
+          "1",
+        ),
+      );
     case "lifeline": {
       // A new lane belongs to the right of the existing lanes, aligned with
       // their heads. Dropping it at the cursor would make a 630pt lifeline

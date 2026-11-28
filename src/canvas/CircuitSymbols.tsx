@@ -167,22 +167,35 @@ const labelText = (
   frame: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | undefined,
   delta: Point | undefined,
   onTextDoubleClick?: (target: CanvasTextTarget) => void,
+  background?: string,
 ) => {
   if (measurement === undefined || frame === undefined || measurement.text.length === 0) return null;
   const shifted = delta === undefined
     ? frame
     : { ...frame, x: frame.x + delta.x, y: frame.y + delta.y };
   return (
-    <RichLabelText
-      measurement={measurement}
-      frame={shifted}
-      onDoubleClick={(event) => {
-        if (onTextDoubleClick === undefined) return;
-        event.preventDefault();
-        event.stopPropagation();
-        onTextDoubleClick({ kind: "nodeName" });
-      }}
-    />
+    <>
+      {background === undefined ? null : (
+        <rect
+          x={shifted.x - 2}
+          y={shifted.y - 1.5}
+          width={shifted.width + 4}
+          height={shifted.height + 3}
+          rx={2}
+          fill={background}
+        />
+      )}
+      <RichLabelText
+        measurement={measurement}
+        frame={shifted}
+        onDoubleClick={(event) => {
+          if (onTextDoubleClick === undefined) return;
+          event.preventDefault();
+          event.stopPropagation();
+          onTextDoubleClick({ kind: "nodeName" });
+        }}
+      />
+    </>
   );
 };
 
@@ -243,7 +256,15 @@ export const CircuitJunctionBody = ({
         pointerEvents="none"
       />
     )}
-    {labelText(layout.label, layout.labelFrame, labelDelta, onTextDoubleClick)}
+    {labelText(
+      layout.label,
+      layout.labelFrame,
+      labelDelta,
+      onTextDoubleClick,
+      node.measurement?.kind === "arrow"
+        ? node.style.fill.color ?? "white"
+        : undefined,
+    )}
   </>
 );
 
@@ -277,7 +298,7 @@ const MeasurementArrow = ({
     y: (measurement.mirrorX === true ? -x : x) * sin +
       (measurement.mirrorY === true ? -y : y) * cos,
   });
-  const ordered = measurement.kind === "current"
+  const ordered = measurement.kind === "current" || measurement.kind === "arrow"
     ? [
         localToScene(-halfWidth, 0),
         localToScene(halfWidth, 0),

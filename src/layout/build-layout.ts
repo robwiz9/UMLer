@@ -2777,7 +2777,12 @@ export const buildLayoutSnapshot = (
   const computesEdges = reuseEdges === undefined || partialReroute;
   const labelObstacles = computesEdges
     ? Object.values(nodeLayouts)
-        .filter((node) => node.kind !== "frame" && node.kind !== "lifeline")
+        .filter(
+          (node) =>
+            node.kind !== "frame" &&
+            node.kind !== "lifeline" &&
+            !(node.kind === "circuitJunction" && node.measurement !== undefined),
+        )
         .flatMap((node) => {
           const frames = [node.frame];
           if (

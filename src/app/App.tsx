@@ -58,6 +58,12 @@ import { defaultDiagramId } from "../export/page.ts";
 import { loadExportFileBinding } from "./export-file-storage.ts";
 import { resolveSceneExportSettings } from "./typst-export-settings.ts";
 import {
+  COMMUNICATION_ARROW_INITIAL_SQUARES,
+  COMMUNICATION_ARROW_OFFSET_SQUARES,
+  communicationArrowPlacement,
+  createCommunicationArrow,
+} from "../model/communication-arrows.ts";
+import {
   ensureWritePermission,
   loadSaveFileBaseline,
   loadSaveFileHandle,
@@ -205,7 +211,6 @@ import {
   setEdgeLabelTextStyle,
   setEdgeWaypoint,
   setEndpointLabel,
-  setEndpointLabelOrder,
   setMarker,
   setNodeImage,
   setRoutingMode,
@@ -4629,11 +4634,36 @@ export const App = () => {
     setScene((current) => setEndpointLabel(current, asEdgeId(edgeId), zone, text));
   }, []);
 
-  const handleSetEdgeLabelOrder = useCallback(
-    (edgeId: string, zone: EdgeLabelZone, order: string) => {
-      setScene((current) => setEndpointLabelOrder(current, asEdgeId(edgeId), zone, order));
+  const handleAddCommunicationArrow = useCallback(
+    (edgeId: string) => {
+      const edge = scene.edges[asEdgeId(edgeId)];
+      const edgeLayout = layout.edges[edgeId];
+      const points = edgeLayout?.points ?? [];
+      const source = points[0];
+      const target = points[points.length - 1];
+      if (edge === undefined || source === undefined || target === undefined) {
+        showToast("Add an arrow after selecting a routed connector.", "warning");
+        return;
+      }
+      const semantic = edge.semantic.family === "communication" ? edge.semantic : null;
+      const arrow = createCommunicationArrow(
+        scene.theme,
+        communicationArrowPlacement(
+          source,
+          target,
+          scene.canvas.grid.size * COMMUNICATION_ARROW_OFFSET_SQUARES,
+          scene.canvas.grid.size * COMMUNICATION_ARROW_INITIAL_SQUARES,
+        ),
+        semantic?.sequence ?? "",
+        semantic?.signature ?? "",
+      );
+      setScene((current) => insertSubgraph(current, [arrow], []));
+      selectNodes([arrow.id], arrow.id);
+      setSelectedEdgeId(null);
+      setNodeFocus({ kind: "object", nodeId: arrow.id });
+      showToast("Arrow added parallel to the connector.");
     },
-    [],
+    [layout, scene, selectNodes, showToast],
   );
 
   const handleExportSettingsChange = useCallback(
@@ -5318,7 +5348,7 @@ export const App = () => {
           onSelectActivation={selectActivation}
           onSetMarker={handleSetMarker}
           onSetEdgeLabel={handleSetEdgeLabel}
-          onSetEdgeLabelOrder={handleSetEdgeLabelOrder}
+          onAddArrow={handleAddCommunicationArrow}
           onSetEdgeLabelStyle={handleSetEdgeLabelStyle}
           onConvertToRelationAttribute={handleConvertToRelationAttribute}
           onSetStrokePattern={handleSetStrokePattern}
