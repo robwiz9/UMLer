@@ -432,22 +432,13 @@ export const CodePanel = ({
     onExportSettingsChange(persistedSettings);
   }, [persistedSettings, onExportSettingsChange]);
 
-  // The LLM digest is only needed when the user copies or downloads it, so it
-  // is computed on demand and cached against the exact scene/layout pair.
-  const digestCacheRef = useRef<{
-    readonly scene: SceneDocument;
-    readonly layout: LayoutSnapshot;
-    readonly result: DigestResult;
-  } | null>(null);
-  const digestFor = useCallback((): DigestResult => {
-    const cached = digestCacheRef.current;
-    if (cached !== null && cached.scene === scene && cached.layout === layout) {
-      return cached.result;
-    }
-    const result = serializeSceneToDigest(scene, layout);
-    digestCacheRef.current = { scene, layout, result };
-    return result;
-  }, [scene, layout]);
+  // The LLM digest is computed freshly on every copy/download. Caching it
+  // against object identity could serve a stale snapshot when an edit mutates
+  // nested scene data or the panel re-renders before the next click.
+  const digestFor = useCallback(
+    (): DigestResult => serializeSceneToDigest(scene, layout),
+    [scene, layout],
+  );
 
   const result = useMemo(
     () =>
