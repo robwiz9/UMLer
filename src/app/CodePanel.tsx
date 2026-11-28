@@ -233,6 +233,10 @@ const MARGIN_LABELS: Record<(typeof MARGIN_SIDES)[number], string> = {
   left: "Left",
 };
 
+/** Drops leading zeros while keeping a single zero before a decimal point. */
+const trimLeadingZeros = (value: string): string =>
+  value.replace(/^0+(?=\d)/, "");
+
 const copyToClipboard = async (text: string): Promise<void> => {
   try {
     await navigator.clipboard.writeText(text);
@@ -944,7 +948,10 @@ export const CodePanel = ({
                             step={1}
                             value={page.margins[side]}
                             onChange={(event) => {
-                              const value = Number(event.target.value);
+                              const input = event.currentTarget;
+                              const trimmed = trimLeadingZeros(input.value);
+                              if (trimmed !== input.value) input.value = trimmed;
+                              const value = Number(trimmed);
                               if (Number.isFinite(value) && value >= 0) {
                                 setPage({
                                   ...page,
