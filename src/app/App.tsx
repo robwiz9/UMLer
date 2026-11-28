@@ -1214,6 +1214,24 @@ export const App = () => {
     activateSceneDocument(clone);
   }, [activateSceneDocument, scene, scenes]);
 
+  const moveActiveScene = useCallback(
+    (offset: -1 | 1) => {
+      setScenes((current) => {
+        const index = current.findIndex((item) => item.id === activeSceneId);
+        const target = index + offset;
+        if (index < 0 || target < 0 || target >= current.length) return current;
+        const next = [...current];
+        const [moved] = next.splice(index, 1);
+        if (moved === undefined) return current;
+        next.splice(target, 0, moved);
+        return next;
+      });
+    },
+    [activeSceneId],
+  );
+
+  const activeSceneIndex = scenes.findIndex((item) => item.id === activeSceneId);
+
   const deleteActiveScene = useCallback(() => {
     if (scenes.length <= 1) return;
     const index = scenes.findIndex((item) => item.id === activeSceneId);
@@ -5114,6 +5132,10 @@ export const App = () => {
         scenes={scenes}
         activeSceneId={activeSceneId}
         canDeleteScene={scenes.length > 1}
+        canMoveSceneUp={activeSceneIndex > 0}
+        canMoveSceneDown={
+          activeSceneIndex >= 0 && activeSceneIndex < scenes.length - 1
+        }
         onSceneChange={handleSceneChange}
         panelVisible={panelVisible}
         onTogglePanel={toggleLayoutPanel}
@@ -5127,6 +5149,8 @@ export const App = () => {
         onNewScene={() => setSceneDialog("new")}
         onRenameScene={() => setSceneDialog("rename")}
         onDuplicateScene={duplicateScene}
+        onMoveSceneUp={() => moveActiveScene(-1)}
+        onMoveSceneDown={() => moveActiveScene(1)}
         onDeleteScene={() => setSceneDialog("delete")}
         onOpenFromGitHub={() => setGithubDialogOpen(true)}
         onSaveToGitHub={() => void saveToGitHub()}

@@ -477,7 +477,11 @@ const drawTable = (
     p,
     scale,
     layout.header.text,
-    p.center(layout.header.textFrame),
+    p.center(
+      layout.header.stereotype === undefined
+        ? layout.header.textFrame
+        : { ...layout.header.textFrame, y: layout.header.textFrame.y + 2 },
+    ),
     "center",
   );
   if (headerText !== null) writer.push(level, headerText);
@@ -486,7 +490,12 @@ const drawTable = (
       p,
       scale,
       layout.header.stereotype,
-      p.center(layout.header.stereotypeFrame),
+      p.center({
+        ...layout.header.stereotypeFrame,
+        // Match the canvas: pull the stereotype closer to the title and the
+        // title slightly down when both share the header band.
+        y: layout.header.stereotypeFrame.y - 1,
+      }),
       "center",
     );
     if (stereotype !== null) writer.push(level, stereotype);
