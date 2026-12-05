@@ -168,6 +168,12 @@ export interface CircuitJunctionLayout extends NodeLayoutBase {
   readonly hitFrame?: Rect;
   /** False when no wire is attached (rendered as a warning). */
   readonly connected: boolean;
+  /**
+   * A straight measurement arrow sits on a wire that runs through its centre
+   * along the arrow axis: the wire replaces the arrow body, so only the head
+   * is drawn (centred in the box).
+   */
+  readonly measurementBodyHidden?: boolean;
   readonly labelFrame?: Rect;
   readonly label?: TextMeasurement;
 }

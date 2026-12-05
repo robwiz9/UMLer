@@ -15,7 +15,7 @@ import { DEFAULT_EXPORT_SETTINGS } from "../src/export/page.ts";
 import { createEmptyScene } from "../src/model/scene.ts";
 import type { SceneDocument } from "../src/model/scene.ts";
 import { firstSubscriptSpan } from "../src/model/rich-text.ts";
-import type { SceneNode, CircuitComponentNode } from "../src/model/nodes.ts";
+import type { SceneNode, CircuitComponentNode, CircuitJunctionNode } from "../src/model/nodes.ts";
 import type { SceneEdge } from "../src/model/edges.ts";
 import { NO_MARKER } from "../src/model/edges.ts";
 import {
@@ -52,6 +52,7 @@ import { rerouteEdge } from "../src/model/edits.ts";
 import { measureRichText, parseRichText } from "../src/model/rich-text.ts";
 import { asEdgeId, asLabelId, asNodeId } from "../src/model/ids.ts";
 import { rect, rectCenter } from "../src/model/geometry.ts";
+import type { Point } from "../src/model/geometry.ts";
 
 const measurer = new FixedTextMeasurer();
 
@@ -333,6 +334,93 @@ check(
     Math.abs(junctionFrame.labelFrame.x + junctionFrame.labelFrame.width / 2 - 108) < 0.001 &&
     Math.abs(junctionFrame.labelFrame.y + junctionFrame.labelFrame.height / 2 - 54) < 0.001,
   "junction labelOffset should move the rendered label frame",
+);
+
+// --- measurement arrow on a wire ---------------------------------------------
+const freeWire = (id: string, a: Point, b: Point): SceneEdge => ({
+  ...wire(id, "x", "A", "y", "B"),
+  source: { target: "free", point: a },
+  target: { target: "free", point: b },
+});
+const currentArrowAt = (x: number, y: number, rotation = 0): CircuitJunctionNode => {
+  const base = createCircuitJunction(withNodes([]), { x, y }, "filled");
+  return {
+    ...base,
+    name: 'I_"1"',
+    frame: rect(x - 27, y - 9, 54, 18),
+    rotation,
+    measurement: { kind: "current", firstLabel: "1", reverse: false },
+  };
+};
+
+const horizontalWire = freeWire("edge_arrow_probe", { x: 0, y: 50 }, { x: 120, y: 50 });
+const onWireArrow = currentArrowAt(60, 50);
+const onWireScene = withNodes([onWireArrow], [horizontalWire]);
+const onWireLayout = buildLayoutSnapshot(onWireScene, measurer);
+const onWireArrowLayout = onWireLayout.nodes[onWireArrow.id];
+check(
+  onWireArrowLayout?.kind === "circuitJunction" &&
+    onWireArrowLayout.measurementBodyHidden === true,
+  "a straight arrow sitting on a wire hides its body",
+);
+
+const offWireArrow = currentArrowAt(60, 58);
+const offWireScene = withNodes([offWireArrow], [horizontalWire]);
+const offWireLayout = buildLayoutSnapshot(offWireScene, measurer);
+const offWireArrowLayout = offWireLayout.nodes[offWireArrow.id];
+check(
+  offWireArrowLayout?.kind === "circuitJunction" &&
+    offWireArrowLayout.measurementBodyHidden !== true,
+  "an arrow beside the wire keeps its body",
+);
+
+const diagonalWire = freeWire("edge_arrow_diagonal", { x: 0, y: 0 }, { x: 120, y: 120 });
+const diagonalArrow = currentArrowAt(60, 60, 45);
+const diagonalLayout = buildLayoutSnapshot(
+  withNodes([diagonalArrow], [diagonalWire]),
+  measurer,
+);
+const diagonalArrowLayout = diagonalLayout.nodes[diagonalArrow.id];
+check(
+  diagonalArrowLayout?.kind === "circuitJunction" &&
+    diagonalArrowLayout.measurementBodyHidden === true,
+  "a 45 degree arrow aligned with its wire hides its body",
+);
+const crossingArrow = currentArrowAt(60, 60, 0);
+const crossingLayout = buildLayoutSnapshot(
+  withNodes([crossingArrow], [diagonalWire]),
+  measurer,
+);
+const crossingArrowLayout = crossingLayout.nodes[crossingArrow.id];
+check(
+  crossingArrowLayout?.kind === "circuitJunction" &&
+    crossingArrowLayout.measurementBodyHidden !== true,
+  "a crossing arrow is not mistaken for an overlapping wire",
+);
+
+const lineCallCount = (code: string): number =>
+  (code.match(/draw\.line\(/g) ?? []).length;
+const exportOnWire = serializeSceneToCetz({
+  scene: onWireScene,
+  layout: onWireLayout,
+  settings: { ...DEFAULT_EXPORT_SETTINGS, diagramId: "fig-arrow-on-wire" },
+  selectedNodeIds: [],
+  selectedEdgeId: null,
+});
+const exportOffWire = serializeSceneToCetz({
+  scene: offWireScene,
+  layout: offWireLayout,
+  settings: { ...DEFAULT_EXPORT_SETTINGS, diagramId: "fig-arrow-off-wire" },
+  selectedNodeIds: [],
+  selectedEdgeId: null,
+});
+check(
+  lineCallCount(exportOnWire.code) === 2,
+  "the hidden arrow body leaves only the wire and head lines in CeTZ",
+);
+check(
+  lineCallCount(exportOffWire.code) === 3,
+  "a visible arrow body adds its own CeTZ line",
 );
 
 // --- standard switch ---------------------------------------------------------

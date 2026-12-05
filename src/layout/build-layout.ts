@@ -2733,6 +2733,66 @@ const canReuseRoutes = (
   return true;
 };
 
+/**
+ * True when a straight measurement arrow lies on a circuit wire that runs
+ * through the arrow's centre along its own axis. The wire then replaces the
+ * arrow body, leaving only the head.
+ */
+const straightMeasurementOnWire = (
+  node: CircuitJunctionNode,
+  center: Point,
+  edges: Readonly<Record<string, EdgeLayout>>,
+  scene: SceneDocument,
+  tolerance: number,
+): boolean => {
+  const measurement = node.measurement;
+  if (
+    measurement === undefined ||
+    (measurement.kind !== "current" && measurement.kind !== "arrow")
+  ) {
+    return false;
+  }
+  const radians = ((node.rotation ?? 0) * Math.PI) / 180;
+  const mirror = measurement.mirrorX === true ? -1 : 1;
+  const axis = { x: Math.cos(radians) * mirror, y: Math.sin(radians) * mirror };
+  for (const edge of Object.values(edges)) {
+    const sceneEdge = scene.edges[edge.edgeId];
+    if (
+      sceneEdge === undefined ||
+      sceneEdge.visible === false ||
+      sceneEdge.semantic.family !== "circuit"
+    ) {
+      continue;
+    }
+    for (let index = 1; index < edge.points.length; index += 1) {
+      const a = edge.points[index - 1];
+      const b = edge.points[index];
+      if (a === undefined || b === undefined) continue;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const length = Math.hypot(dx, dy);
+      if (length < 1e-6) continue;
+      const ux = dx / length;
+      const uy = dy / length;
+      // Only an overlapping (parallel) wire makes the body redundant.
+      if (Math.abs(axis.x * uy - axis.y * ux) > 0.06) continue;
+      const t = clamp(
+        ((center.x - a.x) * dx + (center.y - a.y) * dy) / (length * length),
+        0,
+        1,
+      );
+      const onSegment = {
+        x: a.x + dx * t,
+        y: a.y + dy * t,
+      };
+      if (Math.hypot(center.x - onSegment.x, center.y - onSegment.y) <= tolerance) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
 export const buildLayoutSnapshot = (
   scene: SceneDocument,
   measurer: TextMeasurer,
@@ -2898,10 +2958,29 @@ export const buildLayoutSnapshot = (
     return count + overlaps;
   }, 0);
 
+  const finalNodeLayouts = Object.fromEntries(
+    Object.entries(nodeLayouts).map(([nodeId, layout]) => {
+      if (layout.kind !== "circuitJunction" || layout.measurement === undefined) {
+        return [nodeId, layout];
+      }
+      const node = scene.nodes[nodeId];
+      if (node?.kind !== "circuitJunction") return [nodeId, layout];
+      const hidden = straightMeasurementOnWire(
+        node,
+        layout.center,
+        edgeLayouts,
+        scene,
+        Math.max(1, scene.canvas.grid.size * 0.1),
+      );
+      if (hidden === (layout.measurementBodyHidden === true)) return [nodeId, layout];
+      return [nodeId, { ...layout, measurementBodyHidden: hidden }];
+    }),
+  ) as Readonly<Record<string, NodeLayout>>;
+
   return {
     sceneRevision: scene.revision,
     measuredAt: new Date().toISOString(),
-    nodes: nodeLayouts,
+    nodes: finalNodeLayouts,
     ports: Object.fromEntries(ports) as Readonly<Record<string, PortGeometry>>,
     edges: edgeLayouts,
     contentBounds,

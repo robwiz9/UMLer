@@ -1204,8 +1204,13 @@ const drawMeasurementArrow = (
           );
         });
   if (measurement.reverse) ordered.reverse();
-  const line = lineCall(p, ordered, node.style.stroke, scale);
-  if (line !== null) writer.push(level, line);
+  const hideBody =
+    layout.measurementBodyHidden === true &&
+    (measurement.kind === "current" || measurement.kind === "arrow");
+  if (!hideBody) {
+    const line = lineCall(p, ordered, node.style.stroke, scale);
+    if (line !== null) writer.push(level, line);
+  }
   const tip = ordered[ordered.length - 1];
   if (tip === undefined) return;
   let ux: number;
@@ -1222,11 +1227,17 @@ const drawMeasurementArrow = (
     ux = (tip.x - previous.x) / length;
     uy = (tip.y - previous.y) / length;
   }
-  const back = { x: tip.x - ux * 6, y: tip.y - uy * 6 };
+  const headTip = hideBody
+    ? {
+        x: layout.center.x + ux * 3,
+        y: layout.center.y + uy * 3,
+      }
+    : tip;
+  const back = { x: headTip.x - ux * 6, y: headTip.y - uy * 6 };
   const normal = { x: -uy, y: ux };
   const head: readonly Point[] = [
     { x: back.x + normal.x * 2.8, y: back.y + normal.y * 2.8 },
-    tip,
+    headTip,
     { x: back.x - normal.x * 2.8, y: back.y - normal.y * 2.8 },
   ];
   const headLine = lineCall(p, head, node.style.stroke, scale);

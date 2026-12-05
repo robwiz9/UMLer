@@ -335,23 +335,36 @@ const MeasurementArrow = ({
     ux = (tip.x - previous.x) / length;
     uy = (tip.y - previous.y) / length;
   }
-  const back = { x: tip.x - ux * 6, y: tip.y - uy * 6 };
+  const hideBody =
+    layout.measurementBodyHidden === true &&
+    (measurement.kind === "current" || measurement.kind === "arrow");
+  // A hidden body means the wire replaces it; centre the V glyph instead of
+  // leaving it at the end of an invisible arrow.
+  const headTip = hideBody
+    ? {
+        x: layout.center.x + ux * 3,
+        y: layout.center.y + uy * 3,
+      }
+    : tip;
+  const back = { x: headTip.x - ux * 6, y: headTip.y - uy * 6 };
   const normal = { x: -uy, y: ux };
   const head = [
     { x: back.x + normal.x * 2.8, y: back.y + normal.y * 2.8 },
-    tip,
+    headTip,
     { x: back.x - normal.x * 2.8, y: back.y - normal.y * 2.8 },
   ];
   return (
     <g pointerEvents="none">
-      <polyline
-        points={ordered.map((entry) => `${entry.x},${entry.y}`).join(" ")}
-        fill="none"
-        stroke={node.style.stroke.color}
-        strokeWidth={node.style.stroke.width}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {hideBody ? null : (
+        <polyline
+          points={ordered.map((entry) => `${entry.x},${entry.y}`).join(" ")}
+          fill="none"
+          stroke={node.style.stroke.color}
+          strokeWidth={node.style.stroke.width}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
       <polyline
         points={head.map((entry) => `${entry.x},${entry.y}`).join(" ")}
         fill="none"

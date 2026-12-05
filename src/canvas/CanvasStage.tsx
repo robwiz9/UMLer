@@ -10,7 +10,7 @@ import { NodeFocusMenu } from "./NodeFocusMenu.tsx";
 import { DraggablePanel } from "./DraggablePanel.tsx";
 import type { Point, Rect } from "../model/geometry.ts";
 import { add, expandRect, point, rect, rectCenter, rectContainsPoint, rectFromPoints, rectsIntersect, scale, snap, sub, unionRects } from "../model/geometry.ts";
-import { alignRotatedFrameToGrid, rotatePoint, rotatedFrameBounds } from "../layout/circuit.ts";
+import { rotatePoint, rotatedFrameBounds } from "../layout/circuit.ts";
 import { normalizeRotation, resolveCircuitSettings } from "../model/circuit.ts";
 import { canExtendToEmpty, MIN_EXTEND_SCREEN_PX, minExtendWorld } from "./circuit-draw.ts";
 import type { ObjectTemplateId } from "../model/object-catalog.ts";
@@ -4496,19 +4496,8 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
           y: interaction.center.y + interaction.radius * Math.sin(radians),
         },
       });
-      // Quarter turns can leave an odd-sided box half a cell off the grid.
-      // Preview the corrected local frame so commit and release agree.
-      const alignedFrame = rotatingNode === undefined
-        ? undefined
-        : alignRotatedFrameToGrid(
-            rotatingNode.frame,
-            interaction.lastRotation,
-            Math.max(1, gridSize),
-            snapEnabled,
-          );
-      onPreviewFrames(
-        alignedFrame === undefined ? {} : { [interaction.nodeId]: alignedFrame },
-      );
+      // Quarter turns can leave an odd-sided box half a cell off the grid. The
+      // grid re-anchor is applied on release (commit), not while dragging.
       onPreviewRotation(interaction.nodeId, interaction.lastRotation);
       return;
     }
@@ -4548,29 +4537,6 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
         const start = interaction.startRotations[nodeId];
         if (start === undefined) continue;
         rotations[nodeId] = normalizeRotation(start + snapped);
-      }
-      // A quarter turn about an off-grid pivot offsets every frame by the same
-      // fraction. Align the group's rotated visual AABB (not its local box) so
-      // odd-sided components do not leave the selection half a cell off grid.
-      if (snapEnabled && snapped !== 0) {
-        const visuals = interaction.nodeIds.flatMap((nodeId) => {
-          const frame = frames[nodeId];
-          if (frame === undefined) return [];
-          const rotation = rotations[nodeId];
-          return [rotation === undefined
-            ? frame
-            : rotatedFrameBounds(frame, rotation)];
-        });
-        const union = unionRects(visuals);
-        if (union !== null) {
-          const dx = snap(union.x, Math.max(1, gridSize)) - union.x;
-          const dy = snap(union.y, Math.max(1, gridSize)) - union.y;
-          if (Math.abs(dx) > 1e-9 || Math.abs(dy) > 1e-9) {
-            for (const [nodeId, frame] of Object.entries(frames)) {
-              frames[nodeId] = { ...frame, x: frame.x + dx, y: frame.y + dy };
-            }
-          }
-        }
       }
       interaction.lastFrames = frames;
       interaction.lastRotations = rotations;

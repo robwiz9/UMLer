@@ -27,7 +27,7 @@ import {
   withNodeRotations,
 } from "../layout/build-layout.ts";
 import { resizeTableFrameBy, tableRowHeightFor } from "../layout/table-resize.ts";
-import { alignRotatedFrameToGrid } from "../layout/circuit.ts";
+import { alignRotatedFrameToGrid, rotatedFrameBounds } from "../layout/circuit.ts";
 import type { EdgeLayout, LayoutSnapshot, NodeLayout, TextMeasurement } from "../model/layout.ts";
 import { autoLayoutFrames } from "../layout/auto-layout.ts";
 import { CanvasTextMeasurer } from "../layout/text.ts";
@@ -3843,7 +3843,32 @@ export const App = () => {
       rotations: Readonly<Record<string, number>>,
     ) => {
       setScene((current) => {
-        let next = withNodeRotations(withNodeFrames(current, frames), rotations);
+        // The drag preview turns freely; re-anchor the group's rotated visual
+        // union only once the user releases the handle.
+        let committedFrames = frames;
+        if (snapEnabled) {
+          const grid = Math.max(1, current.canvas.grid.size);
+          const visuals = Object.entries(frames).flatMap(([nodeId, frame]) => {
+            const rotation = rotations[nodeId];
+            return [rotation === undefined
+              ? frame
+              : rotatedFrameBounds(frame, rotation)];
+          });
+          const union = unionRects(visuals);
+          if (union !== null) {
+            const dx = snap(union.x, grid) - union.x;
+            const dy = snap(union.y, grid) - union.y;
+            if (Math.abs(dx) > 1e-9 || Math.abs(dy) > 1e-9) {
+              committedFrames = Object.fromEntries(
+                Object.entries(frames).map(([nodeId, frame]) => [
+                  nodeId,
+                  { ...frame, x: frame.x + dx, y: frame.y + dy },
+                ]),
+              );
+            }
+          }
+        }
+        let next = withNodeRotations(withNodeFrames(current, committedFrames), rotations);
         if (current.meta.diagramKind === "circuit") {
           next = mergeCoincidentCircuitConnections(next);
         }
@@ -3861,7 +3886,7 @@ export const App = () => {
         }.`,
       );
     },
-    [],
+    [snapEnabled],
   );
 
   const handleCircuitStandard = useCallback((standard: CircuitStandard) => {
