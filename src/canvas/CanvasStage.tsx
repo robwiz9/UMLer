@@ -9,7 +9,7 @@ import { asNodeId, type ActivationId, type NodeId, type RowId, type SectionId } 
 import { NodeFocusMenu } from "./NodeFocusMenu.tsx";
 import { DraggablePanel } from "./DraggablePanel.tsx";
 import type { Point, Rect } from "../model/geometry.ts";
-import { add, expandRect, point, rectCenter, rectContainsPoint, rectFromPoints, rectsIntersect, scale, snap, sub } from "../model/geometry.ts";
+import { add, expandRect, point, rect, rectCenter, rectContainsPoint, rectFromPoints, rectsIntersect, scale, snap, sub, unionRects } from "../model/geometry.ts";
 import { rotatePoint } from "../layout/circuit.ts";
 import { normalizeRotation, resolveCircuitSettings } from "../model/circuit.ts";
 import { canExtendToEmpty, MIN_EXTEND_SCREEN_PX, minExtendWorld } from "./circuit-draw.ts";
@@ -235,6 +235,14 @@ interface CanvasStageProps {
   readonly onReattachEdgeToPoint: (edgeId: string, end: EdgeEnd, point: Point) => void;
   readonly onPreviewRotation: (nodeId: string, rotation: number | null) => void;
   readonly onCommitRotation: (nodeId: string, rotation: number) => void;
+  readonly onPreviewGroupRotation: (
+    frames: Readonly<Record<string, Rect>>,
+    rotations: Readonly<Record<string, number>>,
+  ) => void;
+  readonly onCommitGroupRotation: (
+    frames: Readonly<Record<string, Rect>>,
+    rotations: Readonly<Record<string, number>>,
+  ) => void;
   readonly onDeleteNode: (nodeId: string) => void;
   readonly onDeleteEdge: (edgeId: string) => void;
   readonly onMergeJunction: (nodeId: string) => void;
@@ -332,6 +340,19 @@ type Interaction =
       readonly startPointerAngle: number;
       readonly startRotation: number;
       lastRotation: number;
+    }
+  | {
+      readonly kind: "rotate-group";
+      readonly pointerId: number;
+      readonly nodeIds: readonly string[];
+      readonly center: Point;
+      readonly radius: number;
+      readonly startPointerAngle: number;
+      readonly startFrames: Readonly<Record<string, Rect>>;
+      readonly startRotations: Readonly<Record<string, number>>;
+      lastFrames: Record<string, Rect>;
+      lastRotations: Record<string, number>;
+      moved: boolean;
     }
   | {
       readonly kind: "activation-move" | "activation-resize";
@@ -1304,6 +1325,8 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
   onReattachEdgeToPoint,
   onPreviewRotation,
   onCommitRotation,
+  onPreviewGroupRotation,
+  onCommitGroupRotation,
   onDeleteNode,
   onDeleteEdge,
   onMergeJunction,
@@ -1348,6 +1371,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
   const [rotationHandleOverride, setRotationHandleOverride] = useState<
     { readonly nodeId: string; readonly point: Point } | null
   >(null);
+  const [groupRotateHandleOverride, setGroupRotateHandleOverride] = useState<Point | null>(null);
   useEffect(() => {
     if (wireInsertNodeIdRef.current === null && insertTarget !== null) {
       insertTargetRef.current = null;
@@ -3299,6 +3323,92 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
     event.stopPropagation();
   };
 
+  /**
+   * Multi-selection rotation is offered only for circuit components. Every
+   * selected object must be a component; a mixed selection keeps its normal
+   * drag behaviour.
+   */
+  const groupRotationTarget = (): {
+    readonly ids: readonly string[];
+    readonly frames: Readonly<Record<string, Rect>>;
+    readonly rotations: Readonly<Record<string, number>>;
+    readonly bounds: Rect;
+    readonly center: Point;
+    readonly radius: number;
+  } | null => {
+    if (scene.meta.diagramKind !== "circuit" || selectedNodeIds.length < 2) {
+      return null;
+    }
+    const frames: Record<string, Rect> = {};
+    const rotations: Record<string, number> = {};
+    const parts: Rect[] = [];
+    for (const nodeId of selectedNodeIds) {
+      const nodeLayout = layout.nodes[nodeId];
+      const node = scene.nodes[nodeId];
+      if (nodeLayout?.kind !== "circuitComponent" || node?.kind !== "circuitComponent") {
+        return null;
+      }
+      // The stored frame is the unrotated local frame; the layout frame is its
+      // rotated visual box. Keep the local size so the component's orientation
+      // stays in `rotation` instead of being baked into width/height.
+      frames[nodeId] = node.frame;
+      rotations[nodeId] = node.rotation;
+      parts.push(nodeLayout.frame);
+    }
+    const bounds = unionRects(parts);
+    if (bounds === null) return null;
+    return {
+      ids: selectedNodeIds,
+      frames,
+      rotations,
+      bounds,
+      center: rectCenter(bounds),
+      radius: Math.hypot(bounds.width / 2, bounds.height / 2) + 18 / zoom,
+    };
+  };
+
+  const handleGroupRotatePointerDown = (
+    event: React.PointerEvent<SVGCircleElement>,
+  ): void => {
+    if (event.button !== 0) return;
+    const target = groupRotationTarget();
+    const svg = svgRef.current;
+    if (target === null || svg === null) return;
+    const screen = pointFromEvent(event, svg);
+    const centerScreen = {
+      x: target.center.x * zoomRef.current + cameraRef.current.x,
+      y: target.center.y * zoomRef.current + cameraRef.current.y,
+    };
+    const pointerAngle = (Math.atan2(
+      screen.y - centerScreen.y,
+      screen.x - centerScreen.x,
+    ) * 180) / Math.PI;
+    setAddMenu(null);
+    setActiveEndpoint(null);
+    setLinePopover(null);
+    onClearNodeFocus();
+    interactionRef.current = {
+      kind: "rotate-group",
+      pointerId: event.pointerId,
+      nodeIds: target.ids,
+      center: target.center,
+      radius: target.radius,
+      startPointerAngle: pointerAngle,
+      startFrames: target.frames,
+      startRotations: target.rotations,
+      lastFrames: { ...target.frames },
+      lastRotations: { ...target.rotations },
+      moved: false,
+    };
+    try {
+      svg.setPointerCapture(event.pointerId);
+    } catch {
+      // Synthetic pointer events cannot own capture.
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   const handleRotatePointerDown = (
     nodeId: string,
     event: React.PointerEvent<SVGCircleElement>,
@@ -3494,6 +3604,22 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       }
       onPreviewRotation(rotatedNodeId, null);
       setRotationHandleOverride(null);
+      interactionRef.current = null;
+      setPanning(false);
+      const pointerId = interaction.pointerId;
+      if (svgRef.current?.hasPointerCapture(pointerId) === true) {
+        svgRef.current.releasePointerCapture(pointerId);
+      }
+      return;
+    }
+
+    if (interaction.kind === "rotate-group") {
+      if (commit && interaction.moved) {
+        onCommitGroupRotation(interaction.lastFrames, interaction.lastRotations);
+      } else {
+        onPreviewGroupRotation({}, {});
+      }
+      setGroupRotateHandleOverride(null);
       interactionRef.current = null;
       setPanning(false);
       const pointerId = interaction.pointerId;
@@ -4330,6 +4456,69 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       return;
     }
 
+    if (interaction.kind === "rotate-group") {
+      const centerScreen = {
+        x: interaction.center.x * zoomRef.current + cameraRef.current.x,
+        y: interaction.center.y * zoomRef.current + cameraRef.current.y,
+      };
+      const angle = (Math.atan2(
+        screen.y - centerScreen.y,
+        screen.x - centerScreen.x,
+      ) * 180) / Math.PI;
+      // The whole group turns in quarter turns; diagonals would leave pins off
+      // the grid, so 45° steps are intentionally not offered here.
+      const rawDelta = angle - interaction.startPointerAngle;
+      const snapped = ((Math.round(rawDelta / 90) * 90) % 360 + 360) % 360;
+      const radians = (snapped * Math.PI) / 180;
+      const cos = Math.cos(radians);
+      const sin = Math.sin(radians);
+      const frames: Record<string, Rect> = {};
+      for (const nodeId of interaction.nodeIds) {
+        const frame = interaction.startFrames[nodeId];
+        if (frame === undefined) continue;
+        const center = rectCenter(frame);
+        const dx = center.x - interaction.center.x;
+        const dy = center.y - interaction.center.y;
+        frames[nodeId] = rect(
+          interaction.center.x + dx * cos - dy * sin - frame.width / 2,
+          interaction.center.y + dx * sin + dy * cos - frame.height / 2,
+          frame.width,
+          frame.height,
+        );
+      }
+      // A quarter turn about an off-grid pivot offsets every frame by the same
+      // fraction; one reference frame is enough to pull the group back on grid.
+      if (snapEnabled && snapped !== 0) {
+        const referenceId = interaction.nodeIds[0];
+        const reference = referenceId === undefined ? undefined : frames[referenceId];
+        if (reference !== undefined) {
+          const dx = snap(reference.x, Math.max(1, gridSize)) - reference.x;
+          const dy = snap(reference.y, Math.max(1, gridSize)) - reference.y;
+          if (dx !== 0 || dy !== 0) {
+            for (const [nodeId, frame] of Object.entries(frames)) {
+              frames[nodeId] = { ...frame, x: frame.x + dx, y: frame.y + dy };
+            }
+          }
+        }
+      }
+      const rotations: Record<string, number> = {};
+      for (const nodeId of interaction.nodeIds) {
+        rotations[nodeId] = normalizeRotation(
+          (interaction.startRotations[nodeId] ?? 0) + snapped,
+        );
+      }
+      interaction.lastFrames = frames;
+      interaction.lastRotations = rotations;
+      interaction.moved = snapped !== 0;
+      const pointerRadians = (angle * Math.PI) / 180;
+      setGroupRotateHandleOverride({
+        x: interaction.center.x + interaction.radius * Math.cos(pointerRadians),
+        y: interaction.center.y + interaction.radius * Math.sin(pointerRadians),
+      });
+      onPreviewGroupRotation(frames, rotations);
+      return;
+    }
+
     if (interaction.kind === "activation-move" || interaction.kind === "activation-resize") {
       const deltaY = world.y - interaction.startWorld.y;
       const grid = Math.max(1, gridSize);
@@ -4812,6 +5001,19 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
           };
         })()
       : null;
+  const groupRotateHandle = selectedNodeIds.length < 2
+    ? null
+    : (() => {
+        const target = groupRotationTarget();
+        if (target === null) return null;
+        const geometry = circuitRotateHandleGeometry(target.bounds, 0, zoom);
+        const point = groupRotateHandleOverride ?? geometry.point;
+        return {
+          x: point.x,
+          y: point.y,
+          center: geometry.center,
+        };
+      })();
   const selectedPorts = singleSelectedNodeId === null
     ? []
     : (() => {
@@ -5915,6 +6117,48 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
               />
               <path
                 d={`M ${rotateHandle.x + 0.6 / zoom} ${rotateHandle.y + 4.4 / zoom} L ${rotateHandle.x + 3.4 / zoom} ${rotateHandle.y + 4 / zoom} L ${rotateHandle.x + 2.4 / zoom} ${rotateHandle.y + 1.4 / zoom}`}
+                fill="none"
+                stroke={scene.theme.colors.selection}
+                strokeWidth={1.4 / zoom}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pointerEvents="none"
+              />
+            </g>
+          ) : null}
+          {groupRotateHandle !== null ? (
+            <g data-rotate-group-handle="true" style={{ cursor: "grab" }}>
+              <line
+                x1={groupRotateHandle.center.x}
+                y1={groupRotateHandle.center.y}
+                x2={groupRotateHandle.x}
+                y2={groupRotateHandle.y}
+                stroke={scene.theme.colors.selection}
+                strokeWidth={1 / zoom}
+                strokeDasharray={`${3 / zoom} ${3 / zoom}`}
+                pointerEvents="none"
+              />
+              <circle
+                cx={groupRotateHandle.x}
+                cy={groupRotateHandle.y}
+                r={11 / zoom}
+                fill="white"
+                stroke={scene.theme.colors.selection}
+                strokeWidth={1.4 / zoom}
+                onPointerDown={handleGroupRotatePointerDown}
+              >
+                <title>Rotate selection · drag in 90° steps</title>
+              </circle>
+              <path
+                d={`M ${groupRotateHandle.x - 5 / zoom} ${groupRotateHandle.y - 1 / zoom} A ${5 / zoom} ${5 / zoom} 0 1 1 ${groupRotateHandle.x + 3 / zoom} ${groupRotateHandle.y + 4 / zoom}`}
+                fill="none"
+                stroke={scene.theme.colors.selection}
+                strokeWidth={1.4 / zoom}
+                strokeLinecap="round"
+                pointerEvents="none"
+              />
+              <path
+                d={`M ${groupRotateHandle.x + 0.6 / zoom} ${groupRotateHandle.y + 4.4 / zoom} L ${groupRotateHandle.x + 3.4 / zoom} ${groupRotateHandle.y + 4 / zoom} L ${groupRotateHandle.x + 2.4 / zoom} ${groupRotateHandle.y + 1.4 / zoom}`}
                 fill="none"
                 stroke={scene.theme.colors.selection}
                 strokeWidth={1.4 / zoom}

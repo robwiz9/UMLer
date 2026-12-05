@@ -3796,6 +3796,44 @@ export const App = () => {
     [],
   );
 
+  const handlePreviewGroupRotation = useCallback(
+    (
+      frames: Readonly<Record<string, Rect>>,
+      rotations: Readonly<Record<string, number>>,
+    ) => {
+      setPreviewFrames(frames);
+      setRotationPreview(rotations);
+    },
+    [],
+  );
+
+  const handleCommitGroupRotation = useCallback(
+    (
+      frames: Readonly<Record<string, Rect>>,
+      rotations: Readonly<Record<string, number>>,
+    ) => {
+      setScene((current) => {
+        let next = withNodeRotations(withNodeFrames(current, frames), rotations);
+        if (current.meta.diagramKind === "circuit") {
+          next = mergeCoincidentCircuitConnections(next);
+        }
+        return {
+          ...next,
+          revision: current.revision + 1,
+          meta: { ...next.meta, updatedAt: new Date().toISOString() },
+        };
+      });
+      setPreviewFrames({});
+      setRotationPreview({});
+      setLayoutNote(
+        `Rotated ${Object.keys(rotations).length} component${
+          Object.keys(rotations).length === 1 ? "" : "s"
+        }.`,
+      );
+    },
+    [],
+  );
+
   const handleCircuitStandard = useCallback((standard: CircuitStandard) => {
     setScene((current) => setCircuitStandard(current, standard));
     setLayoutNote(
@@ -5422,6 +5460,8 @@ export const App = () => {
           onReattachEdgeToPoint={handleReattachEdgeToPoint}
           onPreviewRotation={handlePreviewRotation}
           onCommitRotation={handleCommitRotation}
+          onPreviewGroupRotation={handlePreviewGroupRotation}
+          onCommitGroupRotation={handleCommitGroupRotation}
           onDeleteNode={handleDeleteNode}
           onMergeJunction={handleMergeJunction}
           onMoveNodeLabel={handleMoveNodeLabel}
