@@ -99,6 +99,42 @@ const boundsOfPoints = (points: readonly Point[]): Rect => {
   return rect(minX, minY, Math.max(1, maxX - minX), Math.max(1, maxY - minY));
 };
 
+/**
+ * Axis-aligned bounds of a local frame after rotating it around its centre.
+ * Circuit components persist the unrotated frame plus `rotation`; the canvas
+ * and its snap logic operate on this rotated box.
+ */
+export const rotatedFrameBounds = (frame: Rect, degrees: number): Rect => {
+  const normalized = ((degrees % 360) + 360) % 360;
+  if (normalized === 0) return frame;
+  const center = rectCenter(frame);
+  return boundsOfPoints(rectCorners(frame).map((corner) => add(center, rotatePoint({
+    x: corner.x - center.x,
+    y: corner.y - center.y,
+  }, normalized))));
+};
+
+/**
+ * Translates a local frame so its rotated visual box starts on a grid line.
+ * Needed for quarter turns of boxes with an odd number of grid cells on one
+ * axis: rotating them around the centre leaves the AABB half a cell off.
+ */
+export const alignRotatedFrameToGrid = (
+  frame: Rect,
+  degrees: number,
+  gridSize: number,
+  enabled: boolean,
+): Rect | undefined => {
+  if (!enabled || !Number.isFinite(gridSize) || gridSize <= 0) return undefined;
+  const normalized = ((degrees % 360) + 360) % 360;
+  if (normalized % 90 !== 0) return undefined;
+  const visual = rotatedFrameBounds(frame, normalized);
+  const dx = snap(visual.x, gridSize) - visual.x;
+  const dy = snap(visual.y, gridSize) - visual.y;
+  if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) return undefined;
+  return { ...frame, x: frame.x + dx, y: frame.y + dy };
+};
+
 const resolvePrimitive = (
   primitive: CircuitSymbolPrimitive,
   center: Point,

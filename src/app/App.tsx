@@ -27,6 +27,7 @@ import {
   withNodeRotations,
 } from "../layout/build-layout.ts";
 import { resizeTableFrameBy, tableRowHeightFor } from "../layout/table-resize.ts";
+import { alignRotatedFrameToGrid } from "../layout/circuit.ts";
 import type { EdgeLayout, LayoutSnapshot, NodeLayout, TextMeasurement } from "../model/layout.ts";
 import { autoLayoutFrames } from "../layout/auto-layout.ts";
 import { CanvasTextMeasurer } from "../layout/text.ts";
@@ -3803,14 +3804,26 @@ export const App = () => {
         delete next[nodeId];
         return next;
       });
-      setScene((current) =>
-        mergeCoincidentCircuitConnections(
-          patchNode(current, asNodeId(nodeId), { rotation } as Partial<SceneNode>),
-        ),
-      );
+      setScene((current) => {
+        const node = current.nodes[nodeId];
+        const aligned = node === undefined
+          ? undefined
+          : alignRotatedFrameToGrid(
+              node.frame,
+              rotation,
+              Math.max(1, current.canvas.grid.size),
+              snapEnabled,
+            );
+        return mergeCoincidentCircuitConnections(
+          patchNode(current, asNodeId(nodeId), {
+            rotation,
+            ...(aligned === undefined ? {} : { frame: aligned }),
+          } as Partial<SceneNode>),
+        );
+      });
       setLayoutNote(`Component rotated to ${rotation}°.`);
     },
-    [],
+    [snapEnabled],
   );
 
   const handlePreviewGroupRotation = useCallback(

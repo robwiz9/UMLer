@@ -998,6 +998,32 @@ const snapped = snapMovingFrame(
 assert.equal(snapped.frame.x, 9);
 assert.equal(snapped.frame.y, 9);
 
+const halfGridSnap = snapMovingFrame(
+  { x: 72, y: 36, width: 36, height: 54 },
+  {
+    gridSize: 18,
+    gridEnabled: true,
+    alignmentEnabled: true,
+    threshold: 12,
+    others: [{ kind: "object", frame: { x: 81, y: 36, width: 36, height: 36 } }],
+  },
+);
+assert.equal(halfGridSnap.frame.x, 72, "alignment must not pull a frame off the grid");
+assert.equal(halfGridSnap.frame.y, 36);
+
+const wholeCellSnap = snapMovingFrame(
+  { x: 72, y: 36, width: 36, height: 54 },
+  {
+    gridSize: 18,
+    gridEnabled: true,
+    alignmentEnabled: true,
+    threshold: 20,
+    others: [{ kind: "object", frame: { x: 126, y: 36, width: 36, height: 36 } }],
+  },
+);
+assert.equal(wholeCellSnap.frame.x, 90, "whole-cell alignment guides stay usable");
+assert.equal(wholeCellSnap.frame.y, 36);
+
 const resized = snapResizedFrame({ x: 9, y: 9, width: 20, height: 20 }, 9, true);
 assert.equal(resized.width, 18);
 assert.equal(resized.height, 18);

@@ -24,7 +24,10 @@ export interface FrameSnapOptions {
   readonly alignmentEnabled: boolean;
   /** World-space alignment threshold (usually 6 screen px / zoom). */
   readonly threshold: number;
-  readonly others: readonly NodeLayout[];
+  readonly others: readonly {
+    readonly kind: NodeLayout["kind"];
+    readonly frame: Rect;
+  }[];
 }
 
 export interface FrameSnapResult {
@@ -62,6 +65,13 @@ export const snapMovingFrame = (
 
   if (!options.alignmentEnabled) return { frame: next, guides: [] };
 
+  // Alignment must never undo the grid snap: a guide may only move the frame
+  // by whole cells (or by a half-cell when the moving edge/centre already has
+  // that parity). Otherwise a rotated odd-sided box would land 0.5 cells off.
+  const staysOnGrid = (value: number): boolean =>
+    !options.gridEnabled ||
+    Math.abs(value - snap(value, options.gridSize)) < 1e-6;
+
   const guides: SnapGuide[] = [];
   const movingX = verticalCandidates(next);
   const movingY = horizontalCandidates(next);
@@ -74,7 +84,9 @@ export const snapMovingFrame = (
     for (const candidate of verticalCandidates(other.frame)) {
       for (const current of movingX) {
         const delta = candidate - current;
-        if (Math.abs(delta) <= options.threshold && (bestX === null || Math.abs(delta) < Math.abs(bestX.delta))) {
+        if (Math.abs(delta) > options.threshold) continue;
+        if (!staysOnGrid(next.x + delta)) continue;
+        if (bestX === null || Math.abs(delta) < Math.abs(bestX.delta)) {
           bestX = { delta, line: candidate, source: other.frame };
         }
       }
@@ -82,7 +94,9 @@ export const snapMovingFrame = (
     for (const candidate of horizontalCandidates(other.frame)) {
       for (const current of movingY) {
         const delta = candidate - current;
-        if (Math.abs(delta) <= options.threshold && (bestY === null || Math.abs(delta) < Math.abs(bestY.delta))) {
+        if (Math.abs(delta) > options.threshold) continue;
+        if (!staysOnGrid(next.y + delta)) continue;
+        if (bestY === null || Math.abs(delta) < Math.abs(bestY.delta)) {
           bestY = { delta, line: candidate, source: other.frame };
         }
       }

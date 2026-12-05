@@ -10,7 +10,7 @@ import { NodeFocusMenu } from "./NodeFocusMenu.tsx";
 import { DraggablePanel } from "./DraggablePanel.tsx";
 import type { Point, Rect } from "../model/geometry.ts";
 import { add, expandRect, point, rect, rectCenter, rectContainsPoint, rectFromPoints, rectsIntersect, scale, snap, sub, unionRects } from "../model/geometry.ts";
-import { rotatePoint } from "../layout/circuit.ts";
+import { alignRotatedFrameToGrid, rotatePoint, rotatedFrameBounds } from "../layout/circuit.ts";
 import { normalizeRotation, resolveCircuitSettings } from "../model/circuit.ts";
 import { canExtendToEmpty, MIN_EXTEND_SCREEN_PX, minExtendWorld } from "./circuit-draw.ts";
 import type { ObjectTemplateId } from "../model/object-catalog.ts";
@@ -293,9 +293,13 @@ type Interaction =
       readonly pointerId: number;
       readonly nodeId: string;
       readonly startWorld: Point;
+      /** Rotated visual box used for snapping and guides. */
       readonly startFrame: Rect;
+      /** Persisted unrotated frame; moves by the same translation. */
+      readonly startLocalFrame: Rect;
       childIds: string[];
       childStartFrames: Readonly<Record<string, Rect>>;
+      childStartLocalFrames: Readonly<Record<string, Rect>>;
       captured: boolean;
       lastFrame: Rect;
       lastChildFrames: Record<string, Rect>;
@@ -478,6 +482,22 @@ const clampValue = (value: number, min: number, max: number): number =>
 /** Lifelines are selected by their head; the tall time axis is not a target. */
 const selectionFrameFor = (node: NodeLayout): Rect =>
   node.kind === "lifeline" ? node.headFrame : node.frame;
+
+/**
+ * Rotated visual box of a persisted node frame. Circuit components and
+ * measurement arrows persist their unrotated frame plus `rotation`, so
+ * dragging/snapping must operate on this AABB while the document keeps the
+ * local frame.
+ */
+const displayFrameOf = (node: SceneNode, localFrame: Rect): Rect => {
+  if (node.kind === "circuitComponent") {
+    return rotatedFrameBounds(localFrame, node.rotation);
+  }
+  if (node.kind === "circuitJunction" && node.measurement !== undefined) {
+    return rotatedFrameBounds(localFrame, node.rotation ?? 0);
+  }
+  return localFrame;
+};
 
 interface StraightSlideInfo {
   readonly axis: "x" | "y";
@@ -2617,38 +2637,46 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       };
     }
     const childIds = [...movingSet];
-    const childStartFrames: Record<string, Rect> = Object.fromEntries(
-      childIds.flatMap((childId) => {
-        const frame = layout.nodes[childId]?.frame ?? scene.nodes[childId]?.frame;
-        if (frame === undefined) return [];
-        if (scene.nodes[childId]?.kind === "circuitJunction") {
-          // Auto-merged junctions can carry sub-pixel drift; start the group
-          // move from a grid-aligned junction frame.
-          const center = rectCenter(frame);
-          const snapped = {
-            x: snap(center.x, scene.canvas.grid.size),
-            y: snap(center.y, scene.canvas.grid.size),
-          };
-          return [[childId, {
-            ...frame,
-            x: snapped.x - frame.width / 2,
-            y: snapped.y - frame.height / 2,
-          }] as const];
-        }
-        return [[childId, frame] as const];
-      }),
-    );
+    const childStartFrames: Record<string, Rect> = {};
+    const childStartLocalFrames: Record<string, Rect> = {};
+    for (const childId of childIds) {
+      const node = scene.nodes[childId];
+      if (node === undefined) continue;
+      let localFrame = node.frame;
+      if (node.kind === "circuitJunction") {
+        // Auto-merged junctions can carry sub-pixel drift; start the group
+        // move from a grid-aligned junction frame.
+        const center = rectCenter(localFrame);
+        const snappedCenter = {
+          x: snap(center.x, scene.canvas.grid.size),
+          y: snap(center.y, scene.canvas.grid.size),
+        };
+        localFrame = {
+          ...localFrame,
+          x: snappedCenter.x - localFrame.width / 2,
+          y: snappedCenter.y - localFrame.height / 2,
+        };
+      }
+      childStartLocalFrames[childId] = localFrame;
+      childStartFrames[childId] = displayFrameOf(node, localFrame);
+    }
+    const startLocalFrame = primaryNode?.frame ?? nodeLayout.frame;
+    const startFrame = primaryNode === undefined
+      ? nodeLayout.frame
+      : displayFrameOf(primaryNode, startLocalFrame);
     beginInteraction(event, {
       kind: "drag",
       pointerId: event.pointerId,
       nodeId,
       startWorld: world,
-      startFrame: nodeLayout.frame,
+      startFrame,
+      startLocalFrame,
       childIds,
       childStartFrames,
+      childStartLocalFrames,
       captured: false,
-      lastFrame: nodeLayout.frame,
-      lastChildFrames: { ...childStartFrames },
+      lastFrame: startLocalFrame,
+      lastChildFrames: { ...childStartLocalFrames },
     }, false);
   };
 
@@ -3615,6 +3643,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
         onNodePartClick({ kind: "object", nodeId: asNodeId(rotatedNodeId) });
       }
       onPreviewRotation(rotatedNodeId, null);
+      onPreviewFrames({});
       setRotationHandleOverride(null);
       interactionRef.current = null;
       setPanning(false);
@@ -4024,16 +4053,19 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
     const childChanged =
       interaction.kind === "drag" &&
       Object.entries(interaction.lastChildFrames).some(([childId, frame]) => {
-        const start = interaction.childStartFrames[childId];
+        const start = interaction.childStartLocalFrames[childId];
         return start !== undefined &&
           (Math.abs(frame.x - start.x) > 1e-6 || Math.abs(frame.y - start.y) > 1e-6);
       });
+    const comparisonStart = interaction.kind === "drag"
+      ? interaction.startLocalFrame
+      : interaction.startFrame;
     const changed =
       childChanged ||
-      Math.abs(interaction.lastFrame.x - interaction.startFrame.x) > 1e-6 ||
-      Math.abs(interaction.lastFrame.y - interaction.startFrame.y) > 1e-6 ||
-      Math.abs(interaction.lastFrame.width - interaction.startFrame.width) > 1e-6 ||
-      Math.abs(interaction.lastFrame.height - interaction.startFrame.height) > 1e-6;
+      Math.abs(interaction.lastFrame.x - comparisonStart.x) > 1e-6 ||
+      Math.abs(interaction.lastFrame.y - comparisonStart.y) > 1e-6 ||
+      Math.abs(interaction.lastFrame.width - comparisonStart.width) > 1e-6 ||
+      Math.abs(interaction.lastFrame.height - comparisonStart.height) > 1e-6;
     const movedDrag = interaction.kind === "drag" && interaction.captured;
     const shouldCommit =
       changed && (interaction.kind === "resize" || movedDrag);
@@ -4464,6 +4496,19 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
           y: interaction.center.y + interaction.radius * Math.sin(radians),
         },
       });
+      // Quarter turns can leave an odd-sided box half a cell off the grid.
+      // Preview the corrected local frame so commit and release agree.
+      const alignedFrame = rotatingNode === undefined
+        ? undefined
+        : alignRotatedFrameToGrid(
+            rotatingNode.frame,
+            interaction.lastRotation,
+            Math.max(1, gridSize),
+            snapEnabled,
+          );
+      onPreviewFrames(
+        alignedFrame === undefined ? {} : { [interaction.nodeId]: alignedFrame },
+      );
       onPreviewRotation(interaction.nodeId, interaction.lastRotation);
       return;
     }
@@ -4498,26 +4543,34 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
           frame.height,
         );
       }
-      // A quarter turn about an off-grid pivot offsets every frame by the same
-      // fraction; one reference frame is enough to pull the group back on grid.
-      if (snapEnabled && snapped !== 0) {
-        const referenceId = interaction.nodeIds[0];
-        const reference = referenceId === undefined ? undefined : frames[referenceId];
-        if (reference !== undefined) {
-          const dx = snap(reference.x, Math.max(1, gridSize)) - reference.x;
-          const dy = snap(reference.y, Math.max(1, gridSize)) - reference.y;
-          if (dx !== 0 || dy !== 0) {
-            for (const [nodeId, frame] of Object.entries(frames)) {
-              frames[nodeId] = { ...frame, x: frame.x + dx, y: frame.y + dy };
-            }
-          }
-        }
-      }
       const rotations: Record<string, number> = {};
       for (const nodeId of interaction.nodeIds) {
         const start = interaction.startRotations[nodeId];
         if (start === undefined) continue;
         rotations[nodeId] = normalizeRotation(start + snapped);
+      }
+      // A quarter turn about an off-grid pivot offsets every frame by the same
+      // fraction. Align the group's rotated visual AABB (not its local box) so
+      // odd-sided components do not leave the selection half a cell off grid.
+      if (snapEnabled && snapped !== 0) {
+        const visuals = interaction.nodeIds.flatMap((nodeId) => {
+          const frame = frames[nodeId];
+          if (frame === undefined) return [];
+          const rotation = rotations[nodeId];
+          return [rotation === undefined
+            ? frame
+            : rotatedFrameBounds(frame, rotation)];
+        });
+        const union = unionRects(visuals);
+        if (union !== null) {
+          const dx = snap(union.x, Math.max(1, gridSize)) - union.x;
+          const dy = snap(union.y, Math.max(1, gridSize)) - union.y;
+          if (Math.abs(dx) > 1e-9 || Math.abs(dy) > 1e-9) {
+            for (const [nodeId, frame] of Object.entries(frames)) {
+              frames[nodeId] = { ...frame, x: frame.x + dx, y: frame.y + dy };
+            }
+          }
+        }
       }
       interaction.lastFrames = frames;
       interaction.lastRotations = rotations;
@@ -4617,7 +4670,10 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
         threshold: 6 / zoomRef.current,
         others,
       });
-      interaction.lastFrame = snapped.frame;
+      let displayDelta = {
+        x: snapped.frame.x - interaction.startFrame.x,
+        y: snapped.frame.y - interaction.startFrame.y,
+      };
       if (interaction.captured && detachIntentRef.current !== null) {
         const detached = detachCircuitComponentEndings(
           sceneRef.current,
@@ -4643,8 +4699,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       }
       if (
         duplicateIntentRef.current !== null &&
-        (snapped.frame.x !== interaction.startFrame.x ||
-          snapped.frame.y !== interaction.startFrame.y)
+        (Math.abs(displayDelta.x) > 1e-6 || Math.abs(displayDelta.y) > 1e-6)
       ) {
         const intent = duplicateIntentRef.current;
         const payload = copySceneNodes(sceneRef.current, intent.nodeIds);
@@ -4704,44 +4759,45 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
             }
           }
           const originalPrimary = duplicateScene.nodes[primaryDuplicateId];
-          const childIds = [...duplicateIds.slice(1), ...parallelGroup2Ids];
+          const duplicateChildIds = [...duplicateIds.slice(1), ...parallelGroup2Ids];
           const childStartFrames: Record<string, Rect> = {};
-          const lastChildFrames: Record<string, Rect> = {};
-          const delta = {
-            x: snapped.frame.x - interaction.startFrame.x,
-            y: snapped.frame.y - interaction.startFrame.y,
-          };
-          for (const id of childIds) {
-            const frame = duplicateScene.nodes[id]?.frame;
-            if (frame === undefined) continue;
-            childStartFrames[id] = frame;
-            lastChildFrames[id] = {
-              ...frame,
-              x: frame.x + delta.x,
-              y: frame.y + delta.y,
-            };
+          const childStartLocalFrames: Record<string, Rect> = {};
+          for (const id of duplicateChildIds) {
+            const node = duplicateScene.nodes[id];
+            if (node === undefined) continue;
+            childStartLocalFrames[id] = node.frame;
+            childStartFrames[id] = displayFrameOf(node, node.frame);
           }
           onBeginDuplicateDrag(duplicateScene, duplicateIds);
+          const startLocalFrame = originalPrimary?.frame ?? interaction.startLocalFrame;
           interaction = {
             kind: "drag",
             pointerId: interaction.pointerId,
             nodeId: primaryDuplicateId,
             startWorld: interaction.startWorld,
-            startFrame: originalPrimary?.frame ?? interaction.startFrame,
-            childIds,
+            startFrame: originalPrimary === undefined
+              ? interaction.startFrame
+              : displayFrameOf(originalPrimary, startLocalFrame),
+            startLocalFrame,
+            childIds: duplicateChildIds,
             childStartFrames,
+            childStartLocalFrames,
             captured: true,
-            lastFrame: snapped.frame,
-            lastChildFrames,
+            lastFrame: startLocalFrame,
+            lastChildFrames: { ...childStartLocalFrames },
           };
           interactionRef.current = interaction;
           duplicateDragRef.current = true;
+          displayDelta = {
+            x: snapped.frame.x - interaction.startFrame.x,
+            y: snapped.frame.y - interaction.startFrame.y,
+          };
         }
       }
       if (
         branchIntentRef.current !== null &&
-        (Math.abs(snapped.frame.x - interaction.startFrame.x) >= gridSize - 1e-6 ||
-          Math.abs(snapped.frame.y - interaction.startFrame.y) >= gridSize - 1e-6)
+        (Math.abs(displayDelta.x) >= gridSize - 1e-6 ||
+          Math.abs(displayDelta.y) >= gridSize - 1e-6)
       ) {
         const result = createShiftDragBranchesResult(
           sceneRef.current,
@@ -4752,22 +4808,42 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
         if (result.groups.length > 0) {
           onBeginShiftDrag(result.scene);
           const branchFrames: Record<string, Rect> = {};
+          const branchLocalFrames: Record<string, Rect> = {};
           for (const group2Id of result.group2Ids) {
-            const frame = result.scene.nodes[group2Id]?.frame;
-            if (frame !== undefined) branchFrames[group2Id] = frame;
+            const node = result.scene.nodes[group2Id];
+            if (node === undefined) continue;
+            branchLocalFrames[group2Id] = node.frame;
+            branchFrames[group2Id] = displayFrameOf(node, node.frame);
           }
           interaction.childIds = [...interaction.childIds, ...result.group2Ids];
           interaction.childStartFrames = {
             ...interaction.childStartFrames,
             ...branchFrames,
           };
-          interaction.lastChildFrames = {
-            ...interaction.lastChildFrames,
-            ...branchFrames,
+          interaction.childStartLocalFrames = {
+            ...interaction.childStartLocalFrames,
+            ...branchLocalFrames,
           };
           branchDragRef.current = { groups: result.groups };
         }
       }
+      const localFrame: Rect = {
+        ...interaction.startLocalFrame,
+        x: interaction.startLocalFrame.x + displayDelta.x,
+        y: interaction.startLocalFrame.y + displayDelta.y,
+      };
+      interaction.lastFrame = localFrame;
+      const childFrames: Record<string, Rect> = {};
+      for (const childId of interaction.childIds) {
+        const start = interaction.childStartLocalFrames[childId];
+        if (start === undefined) continue;
+        childFrames[childId] = {
+          ...start,
+          x: start.x + displayDelta.x,
+          y: start.y + displayDelta.y,
+        };
+      }
+      interaction.lastChildFrames = childFrames;
       if (scene.meta.diagramKind === "circuit" && wireInsertNodeIdRef.current === null) {
         setCoincidentHighlights(
           coincidentDragHighlights(
@@ -4775,32 +4851,17 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
             layout,
             {
               nodeId: interaction.nodeId,
-              frame: snapped.frame,
+              frame: localFrame,
               childIds: interaction.childIds,
-              childFrames: interaction.lastChildFrames,
+              childFrames,
             },
           ),
         );
       } else {
         setCoincidentHighlights([]);
       }
-      const childDelta = {
-        x: snapped.frame.x - interaction.startFrame.x,
-        y: snapped.frame.y - interaction.startFrame.y,
-      };
-      const childFrames: Record<string, Rect> = {};
-      for (const childId of interaction.childIds) {
-        const start = interaction.childStartFrames[childId];
-        if (start === undefined) continue;
-        childFrames[childId] = {
-          ...start,
-          x: start.x + childDelta.x,
-          y: start.y + childDelta.y,
-        };
-      }
-      interaction.lastChildFrames = childFrames;
       setGuides(snapped.guides);
-      onPreviewFrames({ [interaction.nodeId]: snapped.frame, ...childFrames });
+      onPreviewFrames({ [interaction.nodeId]: localFrame, ...childFrames });
       return;
     }
 

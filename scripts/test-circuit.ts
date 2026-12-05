@@ -7,6 +7,7 @@
 
 import { CIRCUIT_DIVIDER } from "../src/fixtures/index.ts";
 import { buildLayoutSnapshot, withNodeRotations } from "../src/layout/build-layout.ts";
+import { alignRotatedFrameToGrid, rotatedFrameBounds } from "../src/layout/circuit.ts";
 import { FixedTextMeasurer } from "../src/layout/text.ts";
 import { computeWireBridges } from "../src/layout/wire-bridges.ts";
 import { serializeSceneToCetz } from "../src/export/cetz.ts";
@@ -1438,6 +1439,35 @@ check(indexSpan('R_"12"_"34"') === "12", "the first nested subscript index is se
 check(indexSpan("R_6^2") === "6", "a following superscript is left out of the selection");
 check(firstSubscriptSpan("R") === null, "labels without a subscript keep select-all focus");
 check(firstSubscriptSpan("R\\_6") === null, "escaped underscores are not subscript markers");
+
+// Quarter-turn alignment for boxes with an odd number of grid cells.
+const oddFrame = { x: 72, y: 36, width: 36, height: 54 };
+const oddVisual = rotatedFrameBounds(oddFrame, 90);
+check(
+  oddVisual.width === 54 && oddVisual.height === 36,
+  "a quarter-turned 2x3 box becomes a 3x2 visual box",
+);
+check(
+  oddVisual.x % 18 === 9 && oddVisual.y % 18 === 9,
+  "an odd-sided quarter turn leaves the visual box half a cell off grid",
+);
+const alignedOddFrame = alignRotatedFrameToGrid(oddFrame, 90, 18, true);
+check(alignedOddFrame !== undefined, "quarter turns are re-anchored to the grid");
+if (alignedOddFrame !== undefined) {
+  const alignedOddVisual = rotatedFrameBounds(alignedOddFrame, 90);
+  check(
+    alignedOddFrame.width === 36 && alignedOddFrame.height === 54,
+    "re-anchoring preserves the local frame size",
+  );
+  check(
+    alignedOddVisual.x % 18 === 0 && alignedOddVisual.y % 18 === 0,
+    "the re-anchored visual box starts on grid lines",
+  );
+}
+check(
+  alignRotatedFrameToGrid(oddFrame, 45, 18, true) === undefined,
+  "45 degree turns keep their continuous placement",
+);
 
 console.log(`Circuit checks passed (${passed} assertions).`);
 
