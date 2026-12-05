@@ -426,6 +426,21 @@ check(!noCaption.code.includes("gap: 6pt"), "caption gap removed with the captio
 // check(noCaption.code.includes("numbering: none"), "figure numbering stays disabled without a caption");
 const customCaption = serialize(er.scene, { settings: { label: "Custom label" } });
 check(customCaption.code.includes('Custom label'), "caption text is editable");
+const mathCaption = serialize(er.scene, {
+  settings: {
+    label: 'Výchozí obvod po rozpojení na místě $R_6$ pro výpočet $U_"Th"$',
+  },
+});
+check(
+  mathCaption.code.includes(
+    'caption: [Výchozí obvod po rozpojení na místě $R_6$ pro výpočet $U_"Th"$],',
+  ),
+  "caption text is emitted as Typst markup, not a quoted string",
+);
+check(
+  !mathCaption.code.includes("caption: [#("),
+  "caption text is not wrapped in the literal-text escape hatch",
+);
 const whitespaceCaption = serialize(er.scene, { settings: { label: "   " } });
 check(!whitespaceCaption.code.includes("caption:"), "whitespace-only label disables the caption");
 

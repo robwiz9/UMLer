@@ -1532,8 +1532,13 @@ const imageReferences = (
 /* Entry point                                                               */
 /* ------------------------------------------------------------------------- */
 
-const textExprForCaption = (text: string, _size: number, _color: string): string =>
-  `[#(${quote(text)})]`;
+/**
+ * The figure caption is Typst content, not a quoted string. Emitting the label
+ * verbatim lets authors use markup (for example `$R_6$` or `$U_"Th"$`), and
+ * makes the generated file behave like any other Typst document: structural
+ * characters are the author's responsibility.
+ */
+const textExprForCaption = (text: string): string => `[${text}]`;
 
 export const serializeSceneToCetz = (options: SerializeCetzOptions): CetzExportResult => {
   const { scene, layout, settings, selectedNodeIds } = options;
@@ -1735,7 +1740,7 @@ export const serializeSceneToCetz = (options: SerializeCetzOptions): CetzExportR
   // writer.push(1, "numbering: none,");
   if (hasCaption) {
     writer.push(1, "gap: 6pt,");
-    writer.push(1, `caption: ${textExprForCaption(caption, 9.5, scene.theme.colors.muted)},`);
+    writer.push(1, `caption: ${textExprForCaption(caption)},`);
   }
   writer.push(0, ")[");
   writer.push(1, `#align(${settings.align})[`);
