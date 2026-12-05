@@ -8,11 +8,11 @@ import {
 } from "../export/cetz.ts";
 import { serializeSceneToDigest, type DigestResult } from "../export/diagram-digest.ts";
 import {
-  defaultDiagramId,
   normalizeBorder,
   normalizePageSpec,
   normalizeRotation,
   pageSize,
+  persistableExportSettings,
   ptToUnit,
   unitToPt,
   type BorderSettings,
@@ -38,7 +38,6 @@ import {
   storeExportFileBinding,
   type ExportFileBinding,
 } from "./export-file-storage.ts";
-import { saveSceneExportSettings } from "./typst-export-settings.ts";
 import { useTypstPreview } from "./use-typst-preview.ts";
 
 const IMPORT_STATEMENT = `#import "@preview/cetz:${CETZ_EXPORT_VERSION}": canvas, draw`;
@@ -50,30 +49,11 @@ export interface CodePanelProps {
   readonly selectedEdgeId: string | null;
   readonly selectedEdgeIds: readonly string[];
   readonly assets: Readonly<Record<string, ImageAsset>>;
+  /** Persisted per-scene settings resolved from the project document. */
+  readonly exportSettings: ExportSettings;
+  readonly onExportSettingsChange: (settings: ExportSettings) => void;
   readonly onClose: () => void;
 }
-
-interface StoredSettings {
-  readonly page?: PageSpec;
-  readonly zoom?: number;
-  readonly align?: ExportAlign;
-  readonly rotation?: ExportRotation;
-  readonly border?: Partial<BorderSettings>;
-  readonly resourceFolder?: string;
-}
-
-const STORAGE_KEY = "umler.typst-export.v1";
-
-const loadStored = (): StoredSettings => {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return {};
-    const parsed = JSON.parse(raw) as StoredSettings;
-    return typeof parsed === "object" && parsed !== null ? parsed : {};
-  } catch {
-    return {};
-  }
-};
 
 const pagePresetLabel = (page: PageSpec): string => {
   if (page.preset === "a4-portrait") return "A4 vertical";
@@ -253,6 +233,10 @@ const MARGIN_LABELS: Record<(typeof MARGIN_SIDES)[number], string> = {
   left: "Left",
 };
 
+/** Drops leading zeros while keeping a single zero before a decimal point. */
+const trimLeadingZeros = (value: string): string =>
+  value.replace(/^0+(?=\d)/, "");
+
 const copyToClipboard = async (text: string): Promise<void> => {
   try {
     await navigator.clipboard.writeText(text);
@@ -279,26 +263,36 @@ export const CodePanel = ({
   selectedEdgeId,
   selectedEdgeIds,
   assets,
+  exportSettings,
+  onExportSettingsChange,
   onClose,
 }: CodePanelProps) => {
-  const stored = useRef<StoredSettings | null>(null);
-  if (stored.current === null) stored.current = loadStored();
-  const [page, setPage] = useState<PageSpec>(normalizePageSpec(stored.current.page));
-  const [zoom, setZoom] = useState<number>(stored.current.zoom ?? 1);
+  const [page, setPage] = useState<PageSpec>(() => normalizePageSpec(exportSettings.page));
+  const [zoom, setZoom] = useState<number>(exportSettings.zoom);
   const [zoomDraft, setZoomDraft] = useState<string>(
-    String(Math.round((stored.current.zoom ?? 1) * 100)),
+    String(Math.round(exportSettings.zoom * 100)),
   );
   const [scope, setScope] = useState<ExportScope>("diagram");
-  const [align, setAlign] = useState<ExportAlign>(stored.current.align ?? "center");
+  const [align, setAlign] = useState<ExportAlign>(exportSettings.align);
   const [rotation, setRotation] = useState<ExportRotation>(
-    normalizeRotation(stored.current.rotation),
+    normalizeRotation(exportSettings.rotation),
   );
-  const [border, setBorder] = useState<BorderSettings>(normalizeBorder(stored.current.border));
-  const [label, setLabel] = useState<string>(scene.meta.title);
+  const [border, setBorder] = useState<BorderSettings>(
+    normalizeBorder(exportSettings.border),
+  );
+  const [label, setLabel] = useState<string>(
+    exportSettings.label ?? scene.meta.title,
+  );
+  const [labelOverridden, setLabelOverridden] = useState<boolean>(
+    exportSettings.label !== undefined,
+  );
   const [resourceFolder, setResourceFolder] = useState<string>(
-    stored.current.resourceFolder ?? "assets",
+    exportSettings.resourceFolder,
   );
-  const [diagramId, setDiagramId] = useState<string>(() => defaultDiagramId(scene.meta.title));
+  const [excludeReferencePoints, setExcludeReferencePoints] = useState<boolean>(
+    exportSettings.excludeReferencePoints,
+  );
+  const [diagramId, setDiagramId] = useState<string>(exportSettings.diagramId);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
   const [importState, setImportState] = useState<"idle" | "copied" | "error">("idle");
   const [fileState, setFileState] = useState<"idle" | "copied" | "error">("idle");
@@ -323,17 +317,17 @@ export const CodePanel = ({
   const fileTimer = useRef<number | null>(null);
   const downloadTimer = useRef<number | null>(null);
   const exportFileTimer = useRef<number | null>(null);
-  const persistedSettingsScene = useRef<string | null>(null);
+  const lastPersistedSignature = useRef<string | null>(null);
 
   const selectionCount = selectedNodeIds.length + selectedEdgeIds.length;
   const exportFilesSupported = supportsSaveFilePicker();
 
   useEffect(() => {
-    setDiagramId(defaultDiagramId(scene.meta.title));
+    // The label inherits the scene name until the user overwrites it. Once
+    // overridden, renaming or reloading the scene must keep the custom label.
+    if (labelOverridden) return;
     setLabel(scene.meta.title);
-    setScope("diagram");
-    setCodeMode("export");
-  }, [scene.id, scene.meta.title]);
+  }, [labelOverridden, scene.meta.title]);
 
   useEffect(() => {
     let cancelled = false;
@@ -369,22 +363,6 @@ export const CodePanel = ({
     setZoomDraft(String(clamped));
   };
 
-  useEffect(() => {
-    const data: StoredSettings = {
-      page,
-      zoom,
-      align,
-      rotation,
-      border,
-      resourceFolder,
-    };
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {
-      // Local storage can be unavailable in private windows; export still works.
-    }
-  }, [page, zoom, align, rotation, border, resourceFolder]);
-
   useEffect(
     () => () => {
       if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
@@ -416,40 +394,51 @@ export const CodePanel = ({
       label,
       diagramId,
       resourceFolder,
+      excludeReferencePoints,
     }),
-    [page, zoom, scope, align, rotation, border, label, diagramId, resourceFolder],
+    [
+      page,
+      zoom,
+      scope,
+      align,
+      rotation,
+      border,
+      label,
+      diagramId,
+      resourceFolder,
+      excludeReferencePoints,
+    ],
+  );
+
+  const persistedSettings = useMemo(
+    () =>
+      persistableExportSettings({
+        ...settings,
+        label: labelOverridden ? label : undefined,
+      }),
+    [settings, labelOverridden, label],
   );
 
   useEffect(() => {
-    // Skip the first render after a scene change so the old scene's settings
-    // are not written under the new scene id before its own state settles.
-    if (persistedSettingsScene.current === null) {
-      persistedSettingsScene.current = scene.id;
+    // Persist only real setting changes. The first render establishes the
+    // baseline, so merely opening the panel does not dirty the project.
+    const signature = JSON.stringify(persistedSettings);
+    if (lastPersistedSignature.current === null) {
+      lastPersistedSignature.current = signature;
       return;
     }
-    if (persistedSettingsScene.current !== scene.id) {
-      persistedSettingsScene.current = scene.id;
-      return;
-    }
-    saveSceneExportSettings(scene.id, settings);
-  }, [scene.id, settings]);
+    if (lastPersistedSignature.current === signature) return;
+    lastPersistedSignature.current = signature;
+    onExportSettingsChange(persistedSettings);
+  }, [persistedSettings, onExportSettingsChange]);
 
-  // The LLM digest is only needed when the user copies or downloads it, so it
-  // is computed on demand and cached against the exact scene/layout pair.
-  const digestCacheRef = useRef<{
-    readonly scene: SceneDocument;
-    readonly layout: LayoutSnapshot;
-    readonly result: DigestResult;
-  } | null>(null);
-  const digestFor = useCallback((): DigestResult => {
-    const cached = digestCacheRef.current;
-    if (cached !== null && cached.scene === scene && cached.layout === layout) {
-      return cached.result;
-    }
-    const result = serializeSceneToDigest(scene, layout);
-    digestCacheRef.current = { scene, layout, result };
-    return result;
-  }, [scene, layout]);
+  // The LLM digest is computed freshly on every copy/download. Caching it
+  // against object identity could serve a stale snapshot when an edit mutates
+  // nested scene data or the panel re-renders before the next click.
+  const digestFor = useCallback(
+    (): DigestResult => serializeSceneToDigest(scene, layout),
+    [scene, layout],
+  );
 
   const result = useMemo(
     () =>
@@ -593,7 +582,6 @@ export const CodePanel = ({
       };
       setExportBinding(binding);
       await storeExportFileBinding(scene.id, binding);
-      saveSceneExportSettings(scene.id, settings);
     } catch {
       flashExportFileState("error");
     }
@@ -618,7 +606,6 @@ export const CodePanel = ({
     const binding = { ...exportBinding, automatic: enabled };
     setExportBinding(binding);
     void storeExportFileBinding(scene.id, binding);
-    saveSceneExportSettings(scene.id, settings);
   };
 
   const ready = preview.status === "ready" && preview.svg !== undefined;
@@ -952,7 +939,10 @@ export const CodePanel = ({
                             step={1}
                             value={page.margins[side]}
                             onChange={(event) => {
-                              const value = Number(event.target.value);
+                              const input = event.currentTarget;
+                              const trimmed = trimLeadingZeros(input.value);
+                              if (trimmed !== input.value) input.value = trimmed;
+                              const value = Number(trimmed);
                               if (Number.isFinite(value) && value >= 0) {
                                 setPage({
                                   ...page,
@@ -1065,14 +1055,20 @@ export const CodePanel = ({
                       name="code-label"
                       type="text"
                       value={label}
-                      onChange={(event) => setLabel(event.target.value)}
+                      onChange={(event) => {
+                        setLabelOverridden(true);
+                        setLabel(event.target.value);
+                      }}
                       placeholder="No label"
                     />
                     {label.length > 0 ? (
                       <button
                         type="button"
                         className="code-input-action"
-                        onClick={() => setLabel("")}
+                        onClick={() => {
+                          setLabelOverridden(true);
+                          setLabel("");
+                        }}
                         onMouseDown={(event) => event.preventDefault()}
                         aria-label="Clear label"
                         title="Clear label"
@@ -1126,6 +1122,20 @@ export const CodePanel = ({
                     </ul>
                   </div>
                 ) : null}
+                <label className="code-checkbox">
+                  <input
+                    id="code-exclude-reference-points"
+                    name="code-exclude-reference-points"
+                    type="checkbox"
+                    checked={excludeReferencePoints}
+                    onChange={(event) => setExcludeReferencePoints(event.target.checked)}
+                  />
+                  <span>Exclude reference points</span>
+                </label>
+                <p className="code-hint">
+                  Reference points stay on the canvas but are omitted from the
+                  generated Typst code.
+                </p>
               </>
             ) : null}
           </section>

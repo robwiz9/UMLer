@@ -138,6 +138,7 @@ interface CanvasStageProps {
   ) => void;
   readonly onSetMarker: (edgeId: string, end: EdgeEnd, marker: EndpointMarker) => void;
   readonly onSetEdgeLabel: (edgeId: string, zone: EdgeLabelZone, text: string) => void;
+  readonly onAddArrow: (edgeId: string) => void;
   readonly onSetEdgeLabelStyle: (
     edgeId: string,
     zone: EdgeLabelZone,
@@ -296,6 +297,8 @@ type Interaction =
       readonly pointerId: number;
       readonly nodeId: string;
       readonly corner: ResizeCorner;
+      /** Rotation of the resized node's local frame, in degrees. */
+      readonly rotation: number;
       readonly startWorld: Point;
       readonly startFrame: Rect;
       captured: boolean;
@@ -1255,6 +1258,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
   onSelectActivation,
   onSetMarker,
   onSetEdgeLabel,
+  onAddArrow,
   onSetEdgeLabelStyle,
   onConvertToRelationAttribute,
   onSetStrokePattern,
@@ -3164,6 +3168,10 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
     const svg = svgRef.current;
     const nodeLayout = layout.nodes[selectedNodeId];
     if (svg === null || nodeLayout === undefined) return;
+    const rotation =
+      nodeLayout.kind === "circuitJunction" && nodeLayout.measurement !== undefined
+        ? nodeLayout.rotation
+        : 0;
     const screen = pointFromEvent(event, svg);
     const world = screenToWorld(screen, cameraRef.current, zoomRef.current);
     beginInteraction(event, {
@@ -3171,6 +3179,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       pointerId: event.pointerId,
       nodeId: selectedNodeId,
       corner,
+      rotation,
       startWorld: world,
       startFrame: nodeLayout.frame,
       captured: true,
@@ -4605,18 +4614,59 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       imageLayout?.kind === "image"
         ? imageLayout.frame.height - imageLayout.imageFrame.height
         : 0;
+    const resizeDelta =
+      interaction.rotation === 0
+        ? delta
+        : rotatePoint(delta, -interaction.rotation);
     const snapped = resizeFrameFromCorner(
       interaction.startFrame,
       interaction.corner,
-      delta,
+      resizeDelta,
       gridSize,
       snapEnabled,
       aspectRatio,
       extraHeight,
     );
-    interaction.lastFrame = snapped;
+    let nextFrame = snapped;
+    if (interaction.rotation !== 0) {
+      const oppositeCorner =
+        interaction.corner === "nw"
+          ? "se"
+          : interaction.corner === "ne"
+            ? "sw"
+            : interaction.corner === "sw"
+              ? "ne"
+              : "nw";
+      const cornerOffset = (
+        corner: ResizeCorner,
+        frame: Rect,
+      ): Point => ({
+        x: (corner === "ne" || corner === "se" ? 1 : -1) * (frame.width / 2),
+        y: (corner === "sw" || corner === "se" ? 1 : -1) * (frame.height / 2),
+      });
+      const startCenter = rectCenter(interaction.startFrame);
+      const anchorWorld = add(
+        startCenter,
+        rotatePoint(
+          cornerOffset(oppositeCorner, interaction.startFrame),
+          interaction.rotation,
+        ),
+      );
+      const nextCenter = rectCenter(snapped);
+      const desiredCenter = sub(
+        anchorWorld,
+        rotatePoint(cornerOffset(oppositeCorner, snapped), interaction.rotation),
+      );
+      const shift = sub(desiredCenter, nextCenter);
+      nextFrame = {
+        ...snapped,
+        x: snapped.x + shift.x,
+        y: snapped.y + shift.y,
+      };
+    }
+    interaction.lastFrame = nextFrame;
     setGuides([]);
-    onPreviewFrames({ [interaction.nodeId]: snapped });
+    onPreviewFrames({ [interaction.nodeId]: nextFrame });
   };
 
   const handlePointerUp = (event: React.PointerEvent<SVGSVGElement>): void => {
@@ -4691,6 +4741,49 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
     selectedLayout?.kind === "circuitJunction"
       ? selectedLayout.hitFrame ?? selectedLayout.frame
       : selectedLayout?.frame;
+  const selectedResizeHandles = (() => {
+    const corners = [
+      { corner: "nw", sx: -1, sy: -1 },
+      { corner: "ne", sx: 1, sy: -1 },
+      { corner: "sw", sx: -1, sy: 1 },
+      { corner: "se", sx: 1, sy: 1 },
+    ] as const;
+    const cursorFor = (offset: Point): string => {
+      const angle = ((Math.atan2(offset.y, offset.x) * 180) / Math.PI + 180) % 180;
+      if (angle < 22.5 || angle >= 157.5) return "ew-resize";
+      if (angle < 67.5) return "nwse-resize";
+      if (angle < 112.5) return "ns-resize";
+      return "nesw-resize";
+    };
+    if (
+      selectedLayout?.kind === "circuitJunction" &&
+      selectedLayout.measurement !== undefined &&
+      selectedLayout.rotation !== 0
+    ) {
+      const frame = selectedLayout.frame;
+      const center = selectedLayout.center;
+      return corners.map(({ corner, sx, sy }) => {
+        const offset = rotatePoint(
+          { x: (sx * frame.width) / 2, y: (sy * frame.height) / 2 },
+          selectedLayout.rotation,
+        );
+        return {
+          corner,
+          x: center.x + offset.x,
+          y: center.y + offset.y,
+          cursor: cursorFor(offset),
+        };
+      });
+    }
+    if (selectedResizeFrame === undefined) return [];
+    return corners.map(({ corner, sx, sy }) => ({
+      corner,
+      x: selectedResizeFrame.x + (sx > 0 ? selectedResizeFrame.width : 0),
+      y: selectedResizeFrame.y + (sy > 0 ? selectedResizeFrame.height : 0),
+      cursor:
+        sx * sy > 0 ? "nwse-resize" : "nesw-resize",
+    }));
+  })();
   const rotateHandle =
     selectedLayout !== undefined &&
     (selectedLayout.kind === "circuitComponent" ||
@@ -4865,7 +4958,8 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
     : terminalHitItems;
   const nodeLabelHitItems =
     scene.meta.diagramKind === "circuit" ||
-    scene.meta.diagramKind === "uml-state-machine"
+    scene.meta.diagramKind === "uml-state-machine" ||
+    scene.meta.diagramKind === "uml-communication"
       ? Object.values(layout.nodes).flatMap((nodeLayout) => {
           const node = scene.nodes[nodeLayout.nodeId];
           const movable =
@@ -5765,27 +5859,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
             selectedLayout.measurement === undefined
           ) ? (
             <>
-              {([
-                { corner: "nw", x: selectedResizeFrame?.x ?? 0, y: selectedResizeFrame?.y ?? 0, cursor: "nwse-resize" },
-                {
-                  corner: "ne",
-                  x: (selectedResizeFrame?.x ?? 0) + (selectedResizeFrame?.width ?? 0),
-                  y: selectedResizeFrame?.y ?? 0,
-                  cursor: "nesw-resize",
-                },
-                {
-                  corner: "sw",
-                  x: selectedResizeFrame?.x ?? 0,
-                  y: (selectedResizeFrame?.y ?? 0) + (selectedResizeFrame?.height ?? 0),
-                  cursor: "nesw-resize",
-                },
-                {
-                  corner: "se",
-                  x: (selectedResizeFrame?.x ?? 0) + (selectedResizeFrame?.width ?? 0),
-                  y: (selectedResizeFrame?.y ?? 0) + (selectedResizeFrame?.height ?? 0),
-                  cursor: "nwse-resize",
-                },
-              ] as const).map((handle) => (
+              {selectedResizeHandles.map((handle) => (
                 <rect
                   key={`resize-${handle.corner}`}
                   data-resize-handle="true"
@@ -6006,6 +6080,7 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
               labelTextStyle={scene.theme.edge.labelText}
               onSetLabel={(zone, text) => onSetEdgeLabel(selectedEdge.id, zone, text)}
               onSetLabelStyle={(zone, style) => onSetEdgeLabelStyle(selectedEdge.id, zone, style)}
+              onAddArrow={() => onAddArrow(selectedEdge.id)}
               onConvertCenterLabel={canConvertCenterLabel ? convertCenterLabel : undefined}
               onSetStrokePattern={(pattern) => onSetStrokePattern(selectedEdge.id, pattern)}
               onSetStrokeWidth={(width) => onSetStrokeWidth(selectedEdge.id, width)}

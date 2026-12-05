@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 interface AppMenuBarProps {
   readonly canDeleteScene: boolean;
+  readonly canMoveSceneUp: boolean;
+  readonly canMoveSceneDown: boolean;
   readonly canSaveToGitHub: boolean;
   readonly onExportScene: () => void;
   readonly onImportScene: () => void;
@@ -11,6 +13,8 @@ interface AppMenuBarProps {
   readonly onNewScene: () => void;
   readonly onRenameScene: () => void;
   readonly onDuplicateScene: () => void;
+  readonly onMoveSceneUp: () => void;
+  readonly onMoveSceneDown: () => void;
   readonly onDeleteScene: () => void;
   readonly onOpenFromGitHub: () => void;
   readonly onSaveToGitHub: () => void;
@@ -25,6 +29,8 @@ type MenuName = "file" | "scene";
 
 export const AppMenuBar = ({
   canDeleteScene,
+  canMoveSceneUp,
+  canMoveSceneDown,
   canSaveToGitHub,
   onExportScene,
   onImportScene,
@@ -34,6 +40,8 @@ export const AppMenuBar = ({
   onNewScene,
   onRenameScene,
   onDuplicateScene,
+  onMoveSceneUp,
+  onMoveSceneDown,
   onDeleteScene,
   onOpenFromGitHub,
   onSaveToGitHub,
@@ -155,6 +163,22 @@ export const AppMenuBar = ({
             </button>
             <button type="button" role="menuitem" onClick={() => choose(onDuplicateScene)}>
               Duplicate scene
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!canMoveSceneUp}
+              onClick={() => choose(onMoveSceneUp)}
+            >
+              Move scene up
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!canMoveSceneDown}
+              onClick={() => choose(onMoveSceneDown)}
+            >
+              Move scene down
             </button>
             <div className="menu-divider" />
             <button

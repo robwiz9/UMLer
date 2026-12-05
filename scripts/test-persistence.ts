@@ -5,7 +5,7 @@
  */
 
 import { STEP1_FIXTURES } from "../src/fixtures/index.ts";
-import { asAssetId, asSceneId } from "../src/model/ids.ts";
+import { asAssetId, asEdgeId, asLabelId, asSceneId } from "../src/model/ids.ts";
 import {
   deserializeProjectFile,
   deserializeSceneFile,
@@ -13,6 +13,7 @@ import {
   serializeProjectFile,
   serializeSceneFile,
 } from "../src/model/persistence.ts";
+import { DEFAULT_EXPORT_SETTINGS } from "../src/export/page.ts";
 
 let checked = 0;
 
@@ -57,6 +58,110 @@ for (const scene of scenes) {
 
 const activeScene = scenes[3];
 if (activeScene === undefined) throw new Error("fixture set is missing the sequence scene");
+
+const settingsScene = {
+  ...firstScene,
+  exportSettings: {
+    ...DEFAULT_EXPORT_SETTINGS,
+    label: "Custom export",
+    diagramId: "fig-custom",
+    scope: "selection" as const,
+    excludeReferencePoints: true,
+    handle: { name: "authorized.typ" },
+  },
+};
+const settingsProjectText = serializeProjectFile([settingsScene], settingsScene.id);
+const settingsProjectJson = JSON.parse(settingsProjectText) as {
+  scenes: readonly {
+    exportSettings?: Record<string, unknown>;
+  }[];
+};
+const persistedSettings = settingsProjectJson.scenes[0]?.exportSettings;
+assert(persistedSettings?.label === "Custom export", "project keeps the per-scene export label");
+assert(persistedSettings?.scope === "diagram", "selection scope is not persisted");
+assert(persistedSettings?.handle === undefined, "filesystem handles are not persisted");
+const settingsRoundTrip = deserializeProjectFile(settingsProjectText);
+assert(
+  settingsRoundTrip.scenes[0]?.exportSettings?.label === "Custom export",
+  "per-scene export settings survive project import",
+);
+const settingsSceneFile = deserializeSceneFile(serializeSceneFile(settingsScene));
+assert(
+  settingsSceneFile.exportSettings?.diagramId === "fig-custom" &&
+    settingsSceneFile.exportSettings.scope === "diagram",
+  "scene files persist sanitized per-scene settings",
+);
+
+// Communication connector labels migrate to standalone arrows on load.
+const communicationScene = scenes.find(
+  (scene) => scene.meta.diagramKind === "uml-communication",
+);
+if (communicationScene === undefined) {
+  throw new Error("fixture set is missing the communication scene");
+}
+const legacyEdgeId = asEdgeId("comm_message_1");
+const legacyEdge = communicationScene.edges[legacyEdgeId];
+if (legacyEdge === undefined) throw new Error("communication fixture edge missing");
+const legacyScene = {
+  ...communicationScene,
+  nodes: Object.fromEntries(
+    Object.entries(communicationScene.nodes).filter(
+      ([, node]) => node.kind !== "circuitJunction",
+    ),
+  ),
+  edges: {
+    ...communicationScene.edges,
+    [legacyEdgeId]: {
+      ...legacyEdge,
+      labels: [
+        {
+          id: asLabelId("label_legacy_comm"),
+          zone: "center" as const,
+          text: "1: create()",
+          anchor: { kind: "edgePoint" as const, t: 0.5 },
+          offset: { x: 0, y: -12 },
+          locked: false,
+          visible: true,
+        },
+      ],
+    },
+  },
+};
+const migratedCommunication = deserializeSceneFile(JSON.stringify(legacyScene));
+const migratedArrows = Object.values(migratedCommunication.nodes).filter(
+  (node) => node.kind === "circuitJunction" && node.measurement?.kind === "arrow",
+);
+assert(migratedArrows.length === 1, "legacy connector label becomes one arrow");
+const migratedArrow = migratedArrows[0];
+assert(
+  migratedArrow?.kind === "circuitJunction" &&
+    migratedArrow.name === "create()" &&
+    migratedArrow.measurement?.order === "1",
+  "migrated arrow carries the connector order and text",
+);
+assert(
+  migratedCommunication.edges[legacyEdgeId]?.labels.length === 0,
+  "migrated connector labels are removed",
+);
+
+const wrongKindScene = structuredClone(communicationScene);
+const wrongArrow = Object.values(wrongKindScene.nodes).find(
+  (node) => node.kind === "circuitJunction" && node.measurement?.kind === "arrow",
+);
+if (wrongArrow?.kind !== "circuitJunction" || wrongArrow.measurement === undefined) {
+  throw new Error("communication fixture arrow missing");
+}
+(wrongArrow.measurement as { kind: string }).kind = "current";
+const repairedArrowScene = deserializeSceneFile(JSON.stringify(wrongKindScene));
+const repairedArrow = Object.values(repairedArrowScene.nodes).find(
+  (node) => node.id === wrongArrow.id,
+);
+assert(
+  repairedArrow?.kind === "circuitJunction" &&
+    repairedArrow.measurement?.kind === "arrow",
+  "communication arrow measurements are repaired during project load",
+);
+
 const project = deserializeProjectFile(
   serializeProjectFile(scenes, activeScene.id),
 );

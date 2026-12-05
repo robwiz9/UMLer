@@ -12,6 +12,7 @@ import { FixedTextMeasurer } from "../src/layout/text.ts";
 import { serializeSceneToCetz } from "../src/export/cetz.ts";
 import { createEdgeForDiagram } from "../src/model/edge-create.ts";
 import { insertEdge } from "../src/model/edits.ts";
+import { createObjectFromTemplate } from "../src/model/object-catalog.ts";
 import {
   DEFAULT_EXPORT_SETTINGS,
   pageSize,
@@ -22,6 +23,8 @@ import {
 import type { SceneDocument } from "../src/model/scene.ts";
 import type { SceneNode } from "../src/model/nodes.ts";
 import { NO_MARKER } from "../src/model/edges.ts";
+import { asNodeId } from "../src/model/ids.ts";
+import { DEFAULT_THEME } from "../src/model/styles.ts";
 
 let passed = 0;
 const failures: string[] = [];
@@ -463,6 +466,132 @@ if (useCase !== undefined) {
   const folder = serialize(useCase.scene, { settings: { resourceFolder: "media/img/" } });
   check(folder.code.includes('image("media/img/brand.svg"'), "resource folder is normalized");
 }
+
+// ---------------------------------------------------------------------------
+// Communication arrow labels combine a normal order prefix with an italic message.
+// ---------------------------------------------------------------------------
+const communicationFixture = STEP1_FIXTURES.find(
+  (fixture) => fixture.scene.meta.diagramKind === "uml-communication",
+);
+if (communicationFixture !== undefined) {
+  const communicationArrowId = asNodeId("comm_arrow_1");
+  const communicationArrowNode = communicationFixture.scene.nodes[communicationArrowId];
+  if (communicationArrowNode?.kind === "circuitJunction") {
+    const italicCommunication: SceneDocument = {
+      ...communicationFixture.scene,
+      nodes: {
+        ...communicationFixture.scene.nodes,
+        [communicationArrowId]: {
+          ...communicationArrowNode,
+          textStyle: { italic: true },
+        },
+      },
+    };
+    const communicationResult = serialize(italicCommunication);
+    check(
+      communicationResult.code.includes('#text(style: "normal")[#("1")]'),
+      "communication order stays upright",
+    );
+    check(
+      communicationResult.code.includes('#text(style: "italic")[#("create()")]'),
+      "communication message text is italic",
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Communication arrows are exported as standalone arrow objects with labels.
+// ---------------------------------------------------------------------------
+const communicationArrowResult = (() => {
+  const fixture = STEP1_FIXTURES.find(
+    (entry) => entry.scene.meta.diagramKind === "uml-communication",
+  );
+  if (fixture === undefined) return null;
+  const created = createObjectFromTemplate(
+    "uml-communication",
+    "communication-arrow",
+    fixture.scene,
+    { x: 240, y: 300 },
+  );
+  if (created === null) return null;
+  const scene: SceneDocument = {
+    ...fixture.scene,
+    nodes: { ...fixture.scene.nodes, [created.node.id]: created.node },
+  };
+  return serialize(scene);
+})();
+if (communicationArrowResult !== null) {
+  check(
+    communicationArrowResult.code.includes('[#("label")]'),
+    "communication arrow label is serialized",
+  );
+  check(
+    communicationArrowResult.selection.nodes.some(
+      (node) => node.kind === "circuitJunction" && node.measurement?.kind === "arrow",
+    ),
+    "communication arrow is part of the export",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// State pseudostate captions are part of the exported body.
+// ---------------------------------------------------------------------------
+const stateFixture = STEP1_FIXTURES.find(
+  (fixture) => fixture.scene.meta.diagramKind === "uml-state-machine",
+);
+if (stateFixture !== undefined) {
+  const stateResult = serialize(stateFixture.scene);
+  check(
+    stateResult.code.includes('[#("initial")]'),
+    "initial pseudostate label is serialized",
+  );
+  check(
+    stateResult.code.includes('[#("final")]'),
+    "final pseudostate label is serialized",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Reference points can be left out of the generated Typst body.
+// ---------------------------------------------------------------------------
+const refScene = structuredClone(er.scene) as SceneDocument;
+const referencePointId = asNodeId("ref-test");
+(refScene.nodes as Record<string, SceneNode>)[referencePointId] = {
+  id: referencePointId,
+  name: "ref-test",
+  frame: { x: 10, y: 10, width: 26, height: 26 },
+  z: 99,
+  locked: false,
+  visible: true,
+  kind: "referencePoint",
+  referenceId: "ref-test",
+  referenceVariant: "td",
+  referenceIndex: 1,
+  labelSize: 9,
+  style: DEFAULT_THEME.shape,
+};
+const refsIncluded = serialize(refScene);
+const refsExcluded = serialize(refScene, {
+  settings: { excludeReferencePoints: true },
+});
+check(refsIncluded.code.includes("umler-reference"), "reference points are emitted by default");
+check(
+  !refsExcluded.code.includes("umler-reference"),
+  "excluded reference points are omitted from the Typst code",
+);
+check(
+  refsExcluded.stats.nodes === refsIncluded.stats.nodes - 1,
+  "excluded reference point is not counted as an exported node",
+);
+check(
+  refsExcluded.selection.nodes.every((node) => node.kind !== "referencePoint"),
+  "excluded reference point leaves the export selection",
+);
+check(
+  refsExcluded.canvasWidthPt <= refsIncluded.canvasWidthPt &&
+    refsExcluded.canvasHeightPt <= refsIncluded.canvasHeightPt,
+  "excluded reference points no longer affect the canvas bounds",
+);
 
 // ---------------------------------------------------------------------------
 // Unary / self relations: the same object owns both ends.

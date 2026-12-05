@@ -9,6 +9,8 @@ interface ToolbarProps {
   readonly scenes: readonly SceneDocument[];
   readonly activeSceneId: string;
   readonly canDeleteScene: boolean;
+  readonly canMoveSceneUp: boolean;
+  readonly canMoveSceneDown: boolean;
   readonly onSceneChange: (sceneId: string) => void;
   readonly panelVisible: boolean;
   readonly onTogglePanel: () => void;
@@ -22,6 +24,8 @@ interface ToolbarProps {
   readonly onNewScene: () => void;
   readonly onRenameScene: () => void;
   readonly onDuplicateScene: () => void;
+  readonly onMoveSceneUp: () => void;
+  readonly onMoveSceneDown: () => void;
   readonly onDeleteScene: () => void;
   readonly onOpenFromGitHub: () => void;
   readonly onSaveToGitHub: () => void;
@@ -68,6 +72,8 @@ export const Toolbar = ({
   scenes,
   activeSceneId,
   canDeleteScene,
+  canMoveSceneUp,
+  canMoveSceneDown,
   onSceneChange,
   panelVisible,
   onTogglePanel,
@@ -81,6 +87,8 @@ export const Toolbar = ({
   onNewScene,
   onRenameScene,
   onDuplicateScene,
+  onMoveSceneUp,
+  onMoveSceneDown,
   onDeleteScene,
   onOpenFromGitHub,
   onSaveToGitHub,
@@ -135,6 +143,8 @@ export const Toolbar = ({
 
     <AppMenuBar
       canDeleteScene={canDeleteScene}
+      canMoveSceneUp={canMoveSceneUp}
+      canMoveSceneDown={canMoveSceneDown}
       canSaveToGitHub={canSaveToGitHub}
       onExportScene={onExportScene}
       onImportScene={onImportScene}
@@ -144,6 +154,8 @@ export const Toolbar = ({
       onNewScene={onNewScene}
       onRenameScene={onRenameScene}
       onDuplicateScene={onDuplicateScene}
+      onMoveSceneUp={onMoveSceneUp}
+      onMoveSceneDown={onMoveSceneDown}
       onDeleteScene={onDeleteScene}
       onOpenFromGitHub={onOpenFromGitHub}
       onSaveToGitHub={onSaveToGitHub}

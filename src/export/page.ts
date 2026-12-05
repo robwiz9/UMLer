@@ -216,6 +216,8 @@ export interface ExportSettings {
   readonly label?: string;
   readonly diagramId: string;
   readonly resourceFolder: string;
+  /** Omit reference point nodes from the generated Typst code. */
+  readonly excludeReferencePoints: boolean;
 }
 
 export const DEFAULT_EXPORT_SETTINGS: ExportSettings = {
@@ -227,6 +229,7 @@ export const DEFAULT_EXPORT_SETTINGS: ExportSettings = {
   border: DEFAULT_BORDER,
   diagramId: "",
   resourceFolder: "assets",
+  excludeReferencePoints: false,
 };
 
 /** Supports older persisted settings that predate the border fields. */
@@ -245,6 +248,7 @@ export interface ExportSettingsPatch {
   readonly label?: string;
   readonly diagramId?: string;
   readonly resourceFolder?: string;
+  readonly excludeReferencePoints?: boolean;
 }
 
 export const mergeExportSettings = (
@@ -267,6 +271,85 @@ export const mergeExportSettings = (
     ...(patch.border ?? {}),
   },
 });
+
+/** Normalizes settings loaded from a project file or legacy storage. */
+export const normalizeExportSettings = (
+  value?: Partial<ExportSettings>,
+  fallback: ExportSettings = DEFAULT_EXPORT_SETTINGS,
+): ExportSettings => {
+  const zoom =
+    typeof value?.zoom === "number" && Number.isFinite(value.zoom)
+      ? clamp(value.zoom, 0.05, 4)
+      : fallback.zoom;
+  const pageValue = value?.page;
+  const marginsValue =
+    pageValue !== null && typeof pageValue === "object" ? pageValue.margins : undefined;
+  const borderValue = value?.border;
+  return {
+    page: normalizePageSpec(
+      pageValue !== null && typeof pageValue === "object"
+        ? {
+            ...fallback.page,
+            ...pageValue,
+            margins:
+              marginsValue !== null && typeof marginsValue === "object"
+                ? { ...fallback.page.margins, ...marginsValue }
+                : fallback.page.margins,
+          }
+        : fallback.page,
+    ),
+    zoom,
+    scope: value?.scope === "selection" ? "selection" : "diagram",
+    align:
+      value?.align === "left" || value?.align === "right"
+        ? value.align
+        : fallback.align,
+    rotation: normalizeRotation(value?.rotation ?? fallback.rotation),
+    border:
+      borderValue !== null && typeof borderValue === "object"
+        ? normalizeBorder(borderValue)
+        : normalizeBorder(fallback.border),
+    ...(typeof value?.label === "string"
+      ? { label: value.label }
+      : fallback.label !== undefined
+        ? { label: fallback.label }
+        : {}),
+    diagramId:
+      typeof value?.diagramId === "string" ? value.diagramId : fallback.diagramId,
+    resourceFolder:
+      typeof value?.resourceFolder === "string"
+        ? value.resourceFolder
+        : fallback.resourceFolder,
+    excludeReferencePoints:
+      typeof value?.excludeReferencePoints === "boolean"
+        ? value.excludeReferencePoints
+        : fallback.excludeReferencePoints,
+  };
+};
+
+/**
+ * Whitelisted settings that may enter a project file. Selection-scoped
+ * exports are intentionally normalized to the whole diagram: the selection
+ * itself is transient and must not become part of the saved project. The
+ * explicit field list also keeps filesystem handles and other local state out.
+ */
+export const persistableExportSettings = (
+  settings: ExportSettings,
+): ExportSettings => {
+  const normalized = normalizeExportSettings(settings, settings);
+  return {
+    page: normalized.page,
+    zoom: normalized.zoom,
+    scope: "diagram",
+    align: normalized.align,
+    rotation: normalized.rotation,
+    border: normalized.border,
+    ...(normalized.label !== undefined ? { label: normalized.label } : {}),
+    diagramId: normalized.diagramId,
+    resourceFolder: normalized.resourceFolder,
+    excludeReferencePoints: normalized.excludeReferencePoints,
+  };
+};
 
 /**
  * Typst labels accept a conservative ASCII subset. The editor prefixes the

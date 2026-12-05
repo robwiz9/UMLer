@@ -257,17 +257,22 @@ const richTextBody = (
     body += "])";
     openScript = null;
   };
+  const segmentContent = (segment: RichTextSegment): string => {
+    const text = `#(${quote(segment.text)})`;
+    if (segment.italic === undefined) return text;
+    return `#text(style: ${segment.italic ? '"italic"' : '"normal"'})[${text}]`;
+  };
   for (const segment of segments) {
     if (segment.script === "normal") {
       closeScript();
-      body += `#(${quote(segment.text)})`;
+      body += segmentContent(segment);
       continue;
     }
     if (segment.depth === 1) {
       closeScript();
       body += `#${segment.script}([`;
       openScript = segment.script;
-      body += `#(${quote(segment.text)})`;
+      body += segmentContent(segment);
       continue;
     }
     if (openScript === null) {
@@ -276,8 +281,13 @@ const richTextBody = (
     }
     const baseline = (segment.depth - 1) *
       (segment.script === "sub" ? 0.15 : -0.2) * baseFontSize;
+    const props: string[] = [];
+    if (segment.italic !== undefined) {
+      props.push(`style: ${segment.italic ? '"italic"' : '"normal"'}`);
+    }
+    props.push(`size: ${segment.fontSize}pt`, `baseline: ${baseline}pt`);
     body +=
-      `#text(size: ${segment.fontSize}pt, baseline: ${baseline}pt)[#(${quote(segment.text)})]`;
+      `#text(${props.join(", ")})[#(${quote(segment.text)})]`;
   }
   closeScript();
   return body;
@@ -297,7 +307,9 @@ const textExpr = (measurement: TextMeasurement, scale: number): string => {
   parts.push(`fill: ${colorExpr(style.color)}`);
   if (
     measurement.segments !== undefined &&
-    measurement.segments.some((segment) => segment.script !== "normal")
+    measurement.segments.some(
+      (segment) => segment.script !== "normal" || segment.italic !== undefined,
+    )
   ) {
     return `text(${parts.join(", ")})[${richTextBody(measurement.segments, measurement.style.fontSize)}]`;
   }
@@ -465,7 +477,11 @@ const drawTable = (
     p,
     scale,
     layout.header.text,
-    p.center(layout.header.textFrame),
+    p.center(
+      layout.header.stereotype === undefined
+        ? layout.header.textFrame
+        : { ...layout.header.textFrame, y: layout.header.textFrame.y + 2 },
+    ),
     "center",
   );
   if (headerText !== null) writer.push(level, headerText);
@@ -474,7 +490,12 @@ const drawTable = (
       p,
       scale,
       layout.header.stereotype,
-      p.center(layout.header.stereotypeFrame),
+      p.center({
+        ...layout.header.stereotypeFrame,
+        // Match the canvas: pull the stereotype closer to the title and the
+        // title slightly down when both share the header band.
+        y: layout.header.stereotypeFrame.y - 1,
+      }),
       "center",
     );
     if (stereotype !== null) writer.push(level, stereotype);
@@ -769,7 +790,7 @@ const drawShape = (
           level,
           circleCall(p, centerPoint, Math.max(3, radius * 0.55), ink, null, scale),
         );
-        return;
+        break;
       case "final":
         writer.push(
           level,
@@ -779,7 +800,7 @@ const drawShape = (
           level,
           circleCall(p, centerPoint, Math.max(2, radius * 0.58), ink, null, scale),
         );
-        return;
+        break;
       case "choice": {
         const points: Point[] = [
           { x: centerPoint.x, y: frame.y },
@@ -792,7 +813,7 @@ const drawShape = (
           fill: { color: "#ffffff" },
         });
         if (call !== null) writer.push(level, call);
-        return;
+        break;
       }
       case "fork":
       case "join": {
@@ -803,7 +824,7 @@ const drawShape = (
           height: frame.height * 0.2,
         };
         writer.push(level, shapedRect(p, scale, bar, ink, null));
-        return;
+        break;
       }
       case "terminate": {
         const stroke: StrokeStyle = { color: "#111111", width: 1.4, pattern: "solid" };
@@ -820,15 +841,20 @@ const drawShape = (
           const call = lineCall(p, [a, b], stroke, scale);
           if (call !== null) writer.push(level, call);
         }
-        return;
+        break;
       }
       default:
         writer.push(
           level,
           circleCall(p, centerPoint, Math.max(3, radius * 0.5), { color: "#ffffff" }, inkStroke, scale),
         );
-        return;
+        break;
     }
+    // Pseudostate names are free labels around the symbol (for example the
+    // "Initial state" and "Final state" captions); they are part of the export.
+    const label = textAt(p, scale, layout.text, p.center(layout.textFrame), "center");
+    if (label !== null) writer.push(level, label);
+    return;
   }
 
   if (node.kind === "relationship") {
@@ -1126,6 +1152,87 @@ const drawCircuitComponent = (
   }
 };
 
+const drawMeasurementArrow = (
+  writer: Writer,
+  level: number,
+  p: Projector,
+  scale: number,
+  node: CircuitJunctionNode,
+  layout: CircuitJunctionLayout,
+): void => {
+  const measurement = node.measurement;
+  if (measurement === undefined) return;
+  const radians = ((node.rotation ?? 0) * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  const halfWidth = Math.max(6, layout.frame.width / 2);
+  const halfHeight = Math.max(3, layout.frame.height / 2);
+  const localToScene = (x: number, y: number): Point => ({
+    x:
+      layout.center.x +
+      (measurement.mirrorX === true ? -x : x) * cos -
+      (measurement.mirrorY === true ? -y : y) * sin,
+    y:
+      layout.center.y +
+      (measurement.mirrorX === true ? -x : x) * sin +
+      (measurement.mirrorY === true ? -y : y) * cos,
+  });
+  const localVectorToScene = (x: number, y: number): Point => ({
+    x: (measurement.mirrorX === true ? -x : x) * cos -
+      (measurement.mirrorY === true ? -y : y) * sin,
+    y: (measurement.mirrorX === true ? -x : x) * sin +
+      (measurement.mirrorY === true ? -y : y) * cos,
+  });
+  const ordered = measurement.kind === "current" || measurement.kind === "arrow"
+    ? [
+        localToScene(-halfWidth, 0),
+        localToScene(halfWidth, 0),
+      ]
+    : measurement.kind === "loop-current"
+      ? (() => {
+          const radius = Math.min(halfWidth, halfHeight);
+          return Array.from({ length: 28 }, (_, index) => {
+            const t = Math.PI / 2 + (Math.PI * 1.5 * index) / 27;
+            return localToScene(radius * Math.cos(t), radius * Math.sin(t));
+          });
+        })()
+      : Array.from({ length: 19 }, (_, index) => {
+          const t = (Math.PI * (index + 1)) / 20;
+          return localToScene(
+            -halfWidth * Math.cos(t),
+            -halfHeight * Math.sin(t),
+          );
+        });
+  if (measurement.reverse) ordered.reverse();
+  const line = lineCall(p, ordered, node.style.stroke, scale);
+  if (line !== null) writer.push(level, line);
+  const tip = ordered[ordered.length - 1];
+  if (tip === undefined) return;
+  let ux: number;
+  let uy: number;
+  if (measurement.kind === "loop-current") {
+    const tangent = localVectorToScene(0, measurement.reverse ? -1 : 1);
+    const tangentLength = Math.hypot(tangent.x, tangent.y) || 1;
+    ux = tangent.x / tangentLength;
+    uy = tangent.y / tangentLength;
+  } else {
+    const previous = ordered[Math.max(0, ordered.length - 4)];
+    if (previous === undefined) return;
+    const length = Math.hypot(tip.x - previous.x, tip.y - previous.y) || 1;
+    ux = (tip.x - previous.x) / length;
+    uy = (tip.y - previous.y) / length;
+  }
+  const back = { x: tip.x - ux * 6, y: tip.y - uy * 6 };
+  const normal = { x: -uy, y: ux };
+  const head: readonly Point[] = [
+    { x: back.x + normal.x * 2.8, y: back.y + normal.y * 2.8 },
+    tip,
+    { x: back.x - normal.x * 2.8, y: back.y - normal.y * 2.8 },
+  ];
+  const headLine = lineCall(p, head, node.style.stroke, scale);
+  if (headLine !== null) writer.push(level, headLine);
+};
+
 const drawCircuitJunction = (
   writer: Writer,
   level: number,
@@ -1134,7 +1241,9 @@ const drawCircuitJunction = (
   node: CircuitJunctionNode,
   layout: CircuitJunctionLayout,
 ): void => {
-  if (!layout.connected) {
+  if (node.measurement !== undefined) {
+    drawMeasurementArrow(writer, level, p, scale, node, layout);
+  } else if (!layout.connected) {
     writer.push(
       level,
       circleCall(
@@ -1172,6 +1281,12 @@ const drawCircuitJunction = (
     );
   }
   if (layout.label !== undefined && layout.labelFrame !== undefined) {
+    if (node.measurement?.kind === "arrow") {
+      writer.push(
+        level,
+        shapedRect(p, scale, layout.labelFrame, node.style.fill, null, 2),
+      );
+    }
     const text = textAt(p, scale, layout.label, p.center(layout.labelFrame), "center");
     if (text !== null) writer.push(level, text);
   }
@@ -1549,6 +1664,7 @@ export const serializeSceneToCetz = (options: SerializeCetzOptions): CetzExportR
     settings.scope,
     selectedNodeIds,
     selectedEdgeId,
+    settings.excludeReferencePoints,
   );
   const page = pageSize(settings.page);
   const margins = pageMarginsPt(settings.page);

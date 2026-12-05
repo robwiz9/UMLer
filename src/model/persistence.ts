@@ -17,6 +17,12 @@ import type { ImageAsset } from "./nodes.ts";
 import type { EdgeAttachment, SceneEdge } from "./edges.ts";
 import { assetMetadataOnly, collectProjectAssets, pruneUnusedProjectAssets, type ProjectAssets } from "./assets.ts";
 import { validateScene, type Diagnostic } from "./validate.ts";
+import {
+  normalizeExportSettings,
+  persistableExportSettings,
+  type ExportSettings,
+} from "../export/page.ts";
+import { migrateCommunicationArrows } from "./communication-arrows.ts";
 
 export const SCENE_FILE_FORMAT = "umler.scene";
 export const PROJECT_FILE_FORMAT = "umler.project";
@@ -228,10 +234,18 @@ const readScene = (
   const candidate = migrateStaleRowPorts({
     ...scene,
     assets: mergedAssets,
+    ...(scene.exportSettings === undefined
+      ? {}
+      : {
+          exportSettings: normalizeExportSettings(
+            scene.exportSettings as Partial<ExportSettings>,
+          ),
+        }),
   } as unknown as SceneDocument);
+  const migrated = migrateCommunicationArrows(candidate);
   let diagnostics: readonly Diagnostic[];
   try {
-    diagnostics = validateScene(candidate);
+    diagnostics = validateScene(migrated);
   } catch {
     throw new FileFormatError(`${label} has an unsupported or malformed structure.`);
   }
@@ -241,7 +255,7 @@ const readScene = (
     throw new FileFormatError(`${label} is invalid: ${formatDiagnostics(errors)}`);
   }
 
-  return candidate;
+  return migrated;
 };
 
 const readSceneFile = (root: UnknownRecord): SceneDocument => {
@@ -253,13 +267,18 @@ const readSceneFile = (root: UnknownRecord): SceneDocument => {
   return readScene(root.scene, "Scene");
 };
 
+const persistableScene = (scene: SceneDocument): SceneDocument =>
+  scene.exportSettings === undefined
+    ? scene
+    : { ...scene, exportSettings: persistableExportSettings(scene.exportSettings) };
+
 export const serializeSceneFile = (scene: SceneDocument): string =>
   `${JSON.stringify(
     {
       format: SCENE_FILE_FORMAT,
       version: FILE_FORMAT_VERSION,
       exportedAt: new Date().toISOString(),
-      scene,
+      scene: persistableScene(scene),
     } satisfies SceneFile,
     null,
     2,
@@ -301,6 +320,9 @@ export const serializeProjectFile = (
           .filter(([id]) => referenced.has(id))
           .map(([id, asset]) => [id, assetMetadataOnly(asset)]),
       ),
+      ...(scene.exportSettings === undefined
+        ? {}
+        : { exportSettings: persistableExportSettings(scene.exportSettings) }),
     };
   });
   return `${JSON.stringify(

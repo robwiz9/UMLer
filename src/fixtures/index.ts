@@ -15,6 +15,7 @@ import {
   asRowId,
   asSceneId,
   asSectionId,
+  asWaypointId,
 } from "../model/ids.ts";
 import type { SceneDocument } from "../model/scene.ts";
 import { createEmptyScene, type DiagramKind } from "../model/scene.ts";
@@ -181,6 +182,34 @@ const pseudostate = (
   style: DEFAULT_THEME.shape,
 });
 
+const communicationArrow = (
+  id: string,
+  text: string,
+  order: string,
+  frame: Rect,
+  rotation: number,
+  labelOffset = { x: 0, y: -19 },
+): CircuitJunctionNode => ({
+  id: asNodeId(id),
+  kind: "circuitJunction",
+  name: text,
+  frame,
+  z: 6,
+  locked: false,
+  visible: true,
+  junctionStyle: "none",
+  generatedBranch: true,
+  measurement: {
+    kind: "arrow",
+    firstLabel: "",
+    reverse: false,
+    order,
+  },
+  rotation,
+  labelOffset,
+  style: DEFAULT_THEME.shape,
+});
+
 const frame = (
   id: string,
   name: string,
@@ -233,10 +262,12 @@ const label = (
   text: string,
   anchorT: number,
   offset = { x: 0, y: -12 },
+  order?: string,
 ): EdgeLabel => ({
   id: asLabelId(id),
   zone,
   text,
+  order,
   anchor: { kind: "edgePoint", t: anchorT },
   offset,
   locked: false,
@@ -273,16 +304,24 @@ const edge = (
     readonly labels?: readonly EdgeLabel[];
     readonly strokePattern?: "solid" | "dashed" | "dotted";
     readonly z?: number;
+    readonly waypoints?: readonly { readonly id: string; readonly point: { x: number; y: number } }[];
   } = {},
 ): SceneEdge => ({
   id: asEdgeId(id),
   source,
   target,
-  routing: routing(
-    semantic.family === "sequence" || semantic.family === "circuit"
-      ? "straight"
-      : "orthogonal",
-  ),
+  routing: {
+    ...routing(
+      semantic.family === "sequence" || semantic.family === "circuit"
+        ? "straight"
+        : "orthogonal",
+    ),
+    waypoints: (options.waypoints ?? []).map((waypoint) => ({
+      id: asWaypointId(waypoint.id),
+      point: waypoint.point,
+      locked: true,
+    })),
+  },
   markers: options.markers ?? { source: NO_MARKER, target: NO_MARKER },
   labels: options.labels ?? [],
   semantic,
@@ -721,7 +760,7 @@ export const UML_USE_CASE_SHOP: SceneDocument = scene(
       {
         markers: { source: NO_MARKER, target: uml("dependency") },
         strokePattern: "dashed",
-        labels: [label("label_use_case_include", "center", "«include»", 0.5)],
+        labels: [label("label_use_case_include", "center", "« include »", 0.5)],
       },
     ),
     edge(
@@ -732,7 +771,7 @@ export const UML_USE_CASE_SHOP: SceneDocument = scene(
       {
         markers: { source: NO_MARKER, target: uml("dependency") },
         strokePattern: "dashed",
-        labels: [label("label_use_case_extend", "center", "«extend»", 0.5)],
+        labels: [label("label_use_case_extend", "center", "« extend »", 0.5)],
       },
     ),
   ],
@@ -793,43 +832,132 @@ export const UML_STATE_ORDER: SceneDocument = scene(
 export const UML_COMMUNICATION_CHECKOUT: SceneDocument = scene(
   "scene_uml_communication_checkout",
   "uml-communication",
-  "UML Communication — checkout",
+  "UML Communication — message flow",
   [
-    objectNode("comm_ui", ":CheckoutUI", FRAME(72, 90, 162, 45)),
-    objectNode("comm_service", ":OrderService", FRAME(360, 90, 180, 45)),
-    objectNode("comm_inventory", ":Inventory", FRAME(360, 225, 180, 45)),
+    objectNode("comm_object_1", ":CheckoutUI", FRAME(9, 9, 117, 36)),
+    objectNode("comm_object_dots", ":OrderService", FRAME(243, 9, 117, 36)),
+    objectNode("comm_object_2", ":Order", FRAME(9, 126, 117, 36)),
+    objectNode("comm_object_n1", ":PaymentGateway", FRAME(243, 126, 117, 36)),
+    objectNode("comm_object_n", ":Inventory", FRAME(468, 126, 117, 36)),
+    communicationArrow(
+      "comm_arrow_1",
+      "create()",
+      "1",
+      FRAME(72, 72, 36, 27),
+      90,
+      { x: 47, y: -18 },
+    ),
+    communicationArrow(
+      "comm_arrow_2",
+      "authorize()",
+      "2",
+      FRAME(171, 117, 36, 18),
+      0,
+      { x: 0, y: -19 },
+    ),
+    communicationArrow(
+      "comm_arrow_3",
+      "reserve()",
+      "3",
+      FRAME(396, 150, 36, 15),
+      0,
+      { x: 0, y: 13 },
+    ),
+    communicationArrow(
+      "comm_arrow_4",
+      "reserved()",
+      "4",
+      FRAME(396, 216, 36, 18),
+      180,
+      { x: 0, y: 14 },
+    ),
+    communicationArrow(
+      "comm_arrow_5",
+      "retry()",
+      "5",
+      FRAME(423, 108, 36, 19),
+      90,
+      { x: -54, y: 0 },
+    ),
+    communicationArrow(
+      "comm_arrow_6",
+      "capture()",
+      "6",
+      FRAME(300, 72, 30, 27),
+      270,
+      { x: 40, y: 0 },
+    ),
+    communicationArrow(
+      "comm_arrow_7",
+      "confirmed()",
+      "7",
+      FRAME(171, 0, 36, 18),
+      180,
+      { x: 0, y: -19 },
+    ),
   ],
   [
     edge(
-      "comm_create",
-      nodeAttachment("comm_ui", { kind: "perimeter", side: "east" }),
-      nodeAttachment("comm_service", { kind: "perimeter", side: "west" }),
+      "comm_message_1",
+      nodeAttachment("comm_object_1", { kind: "perimeter", side: "south" }),
+      nodeAttachment("comm_object_2", { kind: "perimeter", side: "north" }),
       { family: "communication", sequence: "1", signature: "create()", direction: "forward" },
+      { markers: { source: NO_MARKER, target: NO_MARKER } },
+    ),
+    edge(
+      "comm_message_2",
+      nodeAttachment("comm_object_2", { kind: "perimeter", side: "east" }),
+      nodeAttachment("comm_object_n1", { kind: "perimeter", side: "west" }),
+      { family: "communication", sequence: "2", signature: "authorize()", direction: "forward" },
+      { markers: { source: NO_MARKER, target: NO_MARKER } },
+    ),
+    edge(
+      "comm_message_3",
+      nodeAttachment("comm_object_n1", { kind: "perimeter", side: "east" }),
+      nodeAttachment("comm_object_n", { kind: "perimeter", side: "west" }),
+      { family: "communication", sequence: "3", signature: "reserve()", direction: "forward" },
+      { markers: { source: NO_MARKER, target: NO_MARKER } },
+    ),
+    edge(
+      "comm_message_4",
+      nodeAttachment("comm_object_n", { kind: "perimeter", side: "south" }),
+      nodeAttachment("comm_object_n1", { kind: "perimeter", side: "south" }),
+      { family: "communication", sequence: "4", signature: "reserved()", direction: "reverse" },
       {
-        markers: { source: NO_MARKER, target: generic("arrow") },
-        labels: [label("label_comm_create", "center", "1: create()", 0.5, { x: 0, y: -12 })],
+        markers: { source: NO_MARKER, target: NO_MARKER },
+        waypoints: [
+          { id: "wp_comm_4_right", point: { x: 526.5, y: 207 } },
+          { id: "wp_comm_4_left", point: { x: 301.5, y: 207 } },
+        ],
       },
     ),
     edge(
-      "comm_reserve",
-      nodeAttachment("comm_service", { kind: "perimeter", side: "south" }),
-      nodeAttachment("comm_inventory", { kind: "perimeter", side: "north" }),
-      { family: "communication", sequence: "1.1", signature: "reserve()", direction: "forward" },
+      "comm_message_5",
+      nodeAttachment("comm_object_n1", { kind: "perimeter", side: "east" }),
+      nodeAttachment("comm_object_n1", { kind: "perimeter", side: "east" }),
+      { family: "communication", sequence: "5", signature: "retry()", direction: "forward" },
       {
-        markers: { source: NO_MARKER, target: generic("arrow") },
-        labels: [label("label_comm_reserve", "center", "1.1: reserve()", 0.5, { x: 0, y: -12 })],
+        markers: { source: NO_MARKER, target: NO_MARKER },
+        waypoints: [
+          { id: "wp_comm_5_right", point: { x: 396, y: 135 } },
+          { id: "wp_comm_5_top", point: { x: 423, y: 99 } },
+          { id: "wp_comm_5_left", point: { x: 360, y: 99 } },
+        ],
       },
     ),
     edge(
-      "comm_confirm",
-      nodeAttachment("comm_inventory", { kind: "perimeter", side: "east" }),
-      nodeAttachment("comm_service", { kind: "perimeter", side: "east" }),
-      { family: "communication", sequence: "1.2", signature: "confirmed", direction: "reverse" },
-      {
-        markers: { source: NO_MARKER, target: generic("arrow") },
-        strokePattern: "dashed",
-        labels: [label("label_comm_confirm", "center", "1.2: confirmed", 0.5, { x: 0, y: -12 })],
-      },
+      "comm_message_6",
+      nodeAttachment("comm_object_n1", { kind: "perimeter", side: "north" }),
+      nodeAttachment("comm_object_dots", { kind: "perimeter", side: "south" }),
+      { family: "communication", sequence: "6", signature: "capture()", direction: "forward" },
+      { markers: { source: NO_MARKER, target: NO_MARKER } },
+    ),
+    edge(
+      "comm_message_7",
+      nodeAttachment("comm_object_dots", { kind: "perimeter", side: "west" }),
+      nodeAttachment("comm_object_1", { kind: "perimeter", side: "east" }),
+      { family: "communication", sequence: "7", signature: "confirmed()", direction: "reverse" },
+      { markers: { source: NO_MARKER, target: NO_MARKER } },
     ),
   ],
 );

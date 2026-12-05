@@ -275,14 +275,17 @@ const communication: SceneDocument = {
 };
 const communicationText = digestOf(communication);
 check(
-  communicationText.includes("external -> O2 signature=") ||
-    communicationText.includes("external -> O1 signature="),
+  communicationText.includes("external -> O"),
   "communication external calls use an explicit external source",
 );
 
 const stateText = digestOf(fixture("uml-state-machine"));
 check(stateText.includes("P1 kind=initial"), "state initial pseudostates are explicit");
 check(stateText.includes('trigger="submit"'), "state transition triggers are preserved");
+check(
+  stateText.includes('label="submit [total > 0] / reserve stock"'),
+  "state transition connector labels are preserved",
+);
 
 const circuitText = digestOf(fixture("circuit"));
 check(circuitText.includes("CIRCUIT standard=iec"), "circuit standard is exported");

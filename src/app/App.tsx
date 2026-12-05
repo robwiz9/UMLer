@@ -53,11 +53,16 @@ import {
 import { ProjectImportDialog } from "./ProjectImportDialog.tsx";
 import { SaveFilePromptDialog } from "./SaveFilePromptDialog.tsx";
 import { CETZ_EXPORT_VERSION, serializeSceneToCetz } from "../export/cetz.ts";
+import type { ExportSettings } from "../export/page.ts";
+import { defaultDiagramId } from "../export/page.ts";
 import { loadExportFileBinding } from "./export-file-storage.ts";
+import { resolveSceneExportSettings } from "./typst-export-settings.ts";
 import {
-  defaultExportSettingsForScene,
-  loadSceneExportSettings,
-} from "./typst-export-settings.ts";
+  COMMUNICATION_ARROW_INITIAL_SQUARES,
+  COMMUNICATION_ARROW_OFFSET_SQUARES,
+  communicationArrowPlacement,
+  createCommunicationArrow,
+} from "../model/communication-arrows.ts";
 import {
   ensureWritePermission,
   loadSaveFileBaseline,
@@ -236,6 +241,15 @@ const cloneSceneAs = (source: SceneDocument, title: string): SceneDocument => {
     nodes: { ...source.nodes },
     edges: { ...source.edges },
     assets: { ...source.assets },
+    ...(source.exportSettings === undefined
+      ? {}
+      : {
+          exportSettings: {
+            ...source.exportSettings,
+            label: undefined,
+            diagramId: defaultDiagramId(title),
+          },
+        }),
   };
 };
 
@@ -659,6 +673,7 @@ export const App = () => {
   const {
     scene,
     setScene,
+    updatePresent,
     undo,
     redo,
     reset: resetHistory,
@@ -1079,6 +1094,10 @@ export const App = () => {
     () => ({ ...scene.assets, ...assetLibrary }),
     [scene.assets, assetLibrary],
   );
+  const sceneExportSettings = useMemo(
+    () => resolveSceneExportSettings(scene),
+    [scene.exportSettings, scene.id, scene.meta.title],
+  );
 
   const loadScene = useCallback((sceneId: string) => {
     const target = scenes.find((item) => item.id === sceneId);
@@ -1199,6 +1218,24 @@ export const App = () => {
     setScenes((current) => [...current, clone]);
     activateSceneDocument(clone);
   }, [activateSceneDocument, scene, scenes]);
+
+  const moveActiveScene = useCallback(
+    (offset: -1 | 1) => {
+      setScenes((current) => {
+        const index = current.findIndex((item) => item.id === activeSceneId);
+        const target = index + offset;
+        if (index < 0 || target < 0 || target >= current.length) return current;
+        const next = [...current];
+        const [moved] = next.splice(index, 1);
+        if (moved === undefined) return current;
+        next.splice(target, 0, moved);
+        return next;
+      });
+    },
+    [activeSceneId],
+  );
+
+  const activeSceneIndex = scenes.findIndex((item) => item.id === activeSceneId);
 
   const deleteActiveScene = useCallback(() => {
     if (scenes.length <= 1) return;
@@ -2212,8 +2249,7 @@ export const App = () => {
     async (notify = true, shortcut = false): Promise<void> => {
     const binding = await loadExportFileBinding(scene.id);
     if (binding === null || !binding.automatic) return;
-    const settings =
-      loadSceneExportSettings(scene.id) ?? defaultExportSettingsForScene(scene);
+    const settings = sceneExportSettings;
     if (settings.scope !== "diagram") return;
     try {
       const result = serializeSceneToCetz({
@@ -2243,7 +2279,7 @@ export const App = () => {
         "error",
       );
     }
-  }, [exportAssets, layout, scene, showToast]);
+  }, [exportAssets, layout, scene, sceneExportSettings, showToast]);
 
   const writePendingLocalSave = useCallback(
     async (snapshot: ProjectSnapshot): Promise<void> => {
@@ -4598,6 +4634,50 @@ export const App = () => {
     setScene((current) => setEndpointLabel(current, asEdgeId(edgeId), zone, text));
   }, []);
 
+  const handleAddCommunicationArrow = useCallback(
+    (edgeId: string) => {
+      const edge = scene.edges[asEdgeId(edgeId)];
+      const edgeLayout = layout.edges[edgeId];
+      const points = edgeLayout?.points ?? [];
+      const source = points[0];
+      const target = points[points.length - 1];
+      if (edge === undefined || source === undefined || target === undefined) {
+        showToast("Add an arrow after selecting a routed connector.", "warning");
+        return;
+      }
+      const semantic = edge.semantic.family === "communication" ? edge.semantic : null;
+      const arrow = createCommunicationArrow(
+        scene.theme,
+        communicationArrowPlacement(
+          source,
+          target,
+          scene.canvas.grid.size * COMMUNICATION_ARROW_OFFSET_SQUARES,
+          scene.canvas.grid.size * COMMUNICATION_ARROW_INITIAL_SQUARES,
+        ),
+        semantic?.sequence ?? "",
+        semantic?.signature ?? "",
+      );
+      setScene((current) => insertSubgraph(current, [arrow], []));
+      selectNodes([arrow.id], arrow.id);
+      setSelectedEdgeId(null);
+      setNodeFocus({ kind: "object", nodeId: arrow.id });
+      showToast("Arrow added parallel to the connector.");
+    },
+    [layout, scene, selectNodes, showToast],
+  );
+
+  const handleExportSettingsChange = useCallback(
+    (settings: ExportSettings) => {
+      updatePresent((current) => {
+        if (JSON.stringify(current.exportSettings) === JSON.stringify(settings)) {
+          return current;
+        }
+        return { ...current, exportSettings: settings };
+      });
+    },
+    [updatePresent],
+  );
+
   const handleSetEdgeLabelStyle = useCallback(
     (edgeId: string, zone: EdgeLabelZone, style: TextStyleOverride | undefined) => {
       setScene((current) => setEdgeLabelTextStyle(current, asEdgeId(edgeId), zone, style));
@@ -5082,6 +5162,10 @@ export const App = () => {
         scenes={scenes}
         activeSceneId={activeSceneId}
         canDeleteScene={scenes.length > 1}
+        canMoveSceneUp={activeSceneIndex > 0}
+        canMoveSceneDown={
+          activeSceneIndex >= 0 && activeSceneIndex < scenes.length - 1
+        }
         onSceneChange={handleSceneChange}
         panelVisible={panelVisible}
         onTogglePanel={toggleLayoutPanel}
@@ -5095,6 +5179,8 @@ export const App = () => {
         onNewScene={() => setSceneDialog("new")}
         onRenameScene={() => setSceneDialog("rename")}
         onDuplicateScene={duplicateScene}
+        onMoveSceneUp={() => moveActiveScene(-1)}
+        onMoveSceneDown={() => moveActiveScene(1)}
         onDeleteScene={() => setSceneDialog("delete")}
         onOpenFromGitHub={() => setGithubDialogOpen(true)}
         onSaveToGitHub={() => void saveToGitHub()}
@@ -5262,6 +5348,7 @@ export const App = () => {
           onSelectActivation={selectActivation}
           onSetMarker={handleSetMarker}
           onSetEdgeLabel={handleSetEdgeLabel}
+          onAddArrow={handleAddCommunicationArrow}
           onSetEdgeLabelStyle={handleSetEdgeLabelStyle}
           onConvertToRelationAttribute={handleConvertToRelationAttribute}
           onSetStrokePattern={handleSetStrokePattern}
@@ -5323,12 +5410,15 @@ export const App = () => {
 
         {codePanelVisible ? (
           <CodePanel
+            key={scene.id}
             scene={scene}
             layout={layout}
             selectedNodeIds={selectedNodeIds}
             selectedEdgeId={selectedEdgeId}
             selectedEdgeIds={selectedEdgeIds}
             assets={exportAssets}
+            exportSettings={sceneExportSettings}
+            onExportSettingsChange={handleExportSettingsChange}
             onClose={() => setCodePanelVisible(false)}
           />
         ) : null}

@@ -19,6 +19,7 @@ interface EdgeInspectorProps {
   readonly labelTextStyle: TextStyle;
   readonly onSetLabel: (zone: EdgeLabelZone, text: string) => void;
   readonly onSetLabelStyle: (zone: EdgeLabelZone, style: TextStyleOverride | undefined) => void;
+  readonly onAddArrow?: () => void;
   readonly onConvertCenterLabel?: () => void;
   readonly onSetStrokePattern: (pattern: StrokePattern) => void;
   readonly onSetStrokeWidth: (width: number) => void;
@@ -72,6 +73,7 @@ export const EdgeInspector = ({
   labelTextStyle,
   onSetLabel,
   onSetLabelStyle,
+  onAddArrow,
   onConvertCenterLabel,
   onSetStrokePattern,
   onSetStrokeWidth,
@@ -96,6 +98,8 @@ export const EdgeInspector = ({
   const labelStyleFor = (zone: EdgeLabelZone): TextStyleOverride | undefined =>
     edge.labels.find((label) => label.zone === zone)?.textStyle;
   const isCircuit = variant === "circuit" || edge.semantic.family === "circuit";
+  const isCommunication =
+    edge.semantic.family === "communication" || diagramKind === "uml-communication";
   const stereotypes = diagramKind === "uml-class"
     ? CLASS_STEREOTYPES
     : diagramKind === "uml-use-case"
@@ -112,7 +116,17 @@ export const EdgeInspector = ({
       italic: true,
     });
   };
-  const centerField = (
+  const centerField = isCommunication ? (
+    <button
+      type="button"
+      className="primary-action"
+      onClick={onAddArrow}
+      disabled={onAddArrow === undefined}
+      title="Add a stand-alone arrow parallel to this connector"
+    >
+      Add Arrow
+    </button>
+  ) : (
     <>
       <div className="center-label-row">
         <label className="field-label">
@@ -125,7 +139,7 @@ export const EdgeInspector = ({
             data-label-scope="edge"
             data-label-edge-id={edge.id}
             data-label-delete-only-empty={isCircuit ? undefined : "true"}
-            placeholder={isCircuit ? 'e.g. out or V_1' : "relationship name"}
+            placeholder={isCircuit ? "e.g. out or V_1" : "relationship name"}
             onChange={(event) => onSetLabel("center", event.target.value)}
           />
         </label>
@@ -250,6 +264,16 @@ export const EdgeInspector = ({
   }
 
   if (compact) {
+    return (
+      <div className="edge-inspector">
+        {centerField}
+        {lineControls}
+        {deleteButton}
+      </div>
+    );
+  }
+
+  if (isCommunication) {
     return (
       <div className="edge-inspector">
         {centerField}

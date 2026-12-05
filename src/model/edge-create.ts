@@ -148,7 +148,7 @@ export const createEdgeForDiagram = (
           stubLength: 9,
           waypoints: [],
         },
-        markers: edgeTargetMarkers ?? { source: NO_MARKER, target: generic("arrow") },
+        markers: { source: NO_MARKER, target: NO_MARKER },
         semantic: {
           family: "communication",
           sequence: "1",

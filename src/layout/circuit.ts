@@ -291,16 +291,72 @@ export interface ResolvedCircuitJunction {
   readonly label?: TextMeasurement;
 }
 
+const measureArrowLabel = (
+  node: CircuitJunctionNode,
+  style: TextStyle,
+  measurer: TextMeasurer,
+): TextMeasurement | undefined => {
+  const order = node.measurement?.kind === "arrow"
+    ? (node.measurement.order ?? "").trim()
+    : "";
+  if (order.length === 0) {
+    return node.name.length === 0
+      ? undefined
+      : measureRichText(node.name, style, measurer);
+  }
+  const orderStyle: TextStyle = { ...style, italic: false };
+  const orderMeasurement = measurer.measure(order, orderStyle);
+  if (node.name.length === 0) {
+    return { ...orderMeasurement, text: order, style: orderStyle };
+  }
+  const textMeasurement = measurer.measure(node.name, style);
+  const separator = measurer.measure(": ", orderStyle);
+  const width = orderMeasurement.width + separator.width + textMeasurement.width;
+  return {
+    text: `${order}: ${node.name}`,
+    width,
+    height: Math.max(orderMeasurement.height, textMeasurement.height),
+    lines: 1,
+    truncated: false,
+    style: orderStyle,
+    segments: [
+      {
+        text: order,
+        script: "normal",
+        depth: 0,
+        fontSize: orderStyle.fontSize,
+        width: orderMeasurement.width,
+        italic: false,
+      },
+      {
+        text: ": ",
+        script: "normal",
+        depth: 0,
+        fontSize: orderStyle.fontSize,
+        width: separator.width,
+        italic: false,
+      },
+      {
+        text: node.name,
+        script: "normal",
+        depth: 0,
+        fontSize: style.fontSize,
+        width: textMeasurement.width,
+        italic: style.italic === true,
+      },
+    ],
+  };
+};
+
 export const resolveCircuitJunction = (
   node: CircuitJunctionNode,
   measurer: TextMeasurer,
 ): ResolvedCircuitJunction => {
   const center = rectCenter(node.frame);
   const textStyle = resolveTextStyle(node.style.text, node.textStyle);
+  const label = measureArrowLabel(node, textStyle, measurer);
   let labelFrame: Rect | undefined;
-  let label: TextMeasurement | undefined;
-  if (node.name.length > 0) {
-    label = measureRichText(node.name, textStyle, measurer);
+  if (label !== undefined) {
     const rawOffset = node.labelOffset ?? point(10, -10);
     const anchor = add(center, rawOffset);
     labelFrame = rect(

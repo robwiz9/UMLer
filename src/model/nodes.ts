@@ -333,12 +333,14 @@ export interface CircuitJunctionNode extends NodeBase {
 }
 
 export interface CircuitMeasurement {
-  readonly kind: "voltage" | "current" | "loop-current";
+  readonly kind: "voltage" | "current" | "loop-current" | "arrow";
   readonly firstLabel: string;
   readonly secondLabel?: string;
   readonly reverse: boolean;
   readonly mirrorX?: boolean;
   readonly mirrorY?: boolean;
+  /** Order prefix for a free-standing arrow label (`2.1: foo()`). */
+  readonly order?: string;
 }
 
 export type SceneNode =

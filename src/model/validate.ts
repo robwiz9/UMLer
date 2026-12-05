@@ -300,12 +300,13 @@ export const validateScene = (scene: SceneDocument): readonly Diagnostic[] => {
         if (
           measurement.kind !== "voltage" &&
           measurement.kind !== "current" &&
-          measurement.kind !== "loop-current"
+          measurement.kind !== "loop-current" &&
+          measurement.kind !== "arrow"
         ) {
           error(
             "circuit/measurement-kind",
             `${path}.measurement.kind`,
-            'measurement.kind must be "voltage", "current" or "loop-current"',
+            'measurement.kind must be "voltage", "current", "loop-current" or "arrow"',
           );
         }
         if (typeof measurement.firstLabel !== "string") {
@@ -330,6 +331,13 @@ export const validateScene = (scene: SceneDocument): readonly Diagnostic[] => {
             "circuit/measurement-reverse",
             `${path}.measurement.reverse`,
             "reverse must be a boolean",
+          );
+        }
+        if (measurement.order !== undefined && typeof measurement.order !== "string") {
+          error(
+            "circuit/measurement-order",
+            `${path}.measurement.order`,
+            "order must be a string",
           );
         }
         if (
