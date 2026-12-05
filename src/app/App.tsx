@@ -5180,10 +5180,13 @@ export const App = () => {
     } else {
       setNodeFocus({ kind: "object", nodeId });
     }
-    // Circuit designators are rich labels (R_6, U_"Th"): focus the index so
-    // typing replaces only the part that normally changes.
+    // Circuit designators are rich labels (R_6, I_"23", U_"Th"): focus the
+    // index so typing replaces only the part that normally changes. Measurement
+    // arrows carry the same kind of label.
     const selection =
-      target.kind === "nodeName" && node?.kind === "circuitComponent"
+      target.kind === "nodeName" &&
+      (node?.kind === "circuitComponent" ||
+        (node?.kind === "circuitJunction" && node.measurement !== undefined))
         ? firstSubscriptSpan(node.name) ?? undefined
         : undefined;
     requestFocus(nodeId, target, selection);

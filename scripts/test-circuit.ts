@@ -1432,6 +1432,7 @@ const indexSpan = (text: string): string | null => {
   return span === null ? null : text.slice(span.start, span.end);
 };
 check(indexSpan("R_6") === "6", "a plain subscript index is selected as-is");
+check(indexSpan('I_"23"') === "23", "a quoted numeric measurement index is selected without quotes");
 check(indexSpan('U_"Th"') === "Th", "quoted subscript contents exclude the quotes");
 check(indexSpan('R_"12"_"34"') === "12", "the first nested subscript index is selected");
 check(indexSpan("R_6^2") === "6", "a following superscript is left out of the selection");
