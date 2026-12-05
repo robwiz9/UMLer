@@ -140,7 +140,7 @@ import type {
 } from "../model/styles.ts";
 import type { CanvasTextFocusRequest, CanvasTextTarget } from "../model/text-targets.ts";
 import type { NodeFocus } from "../model/node-focus.ts";
-import type { ImageAsset, CircuitJunctionNode, SceneNode, TableRow, TableSection, Visibility } from "../model/nodes.ts";
+import type { ImageAsset, CircuitComponentNode, CircuitJunctionNode, SceneNode, TableRow, TableSection, Visibility } from "../model/nodes.ts";
 import { resolveCircuitSettings, setCircuitStandard, type CircuitStandard } from "../model/circuit.ts";
 import { circuitComponent } from "../model/circuit-catalog.ts";
 import {
@@ -4068,6 +4068,17 @@ export const App = () => {
       const selectedNodes = selectedNodeIds
         .map((id) => scene.nodes[id])
         .filter((node): node is SceneNode => node !== undefined);
+      // A source whose label already names the measured quantity hands that
+      // label to the arrow verbatim (I_1 stays I_1, not I_"I1").
+      const sourceLabelFor = (node: CircuitComponentNode): string | null => {
+        const isSource = kind === "current"
+          ? node.component === "current-source"
+          : kind === "voltage" &&
+            (node.component === "voltage-source" || node.component === "ac-source");
+        if (!isSource) return null;
+        const text = node.name.trim();
+        return text.length > 0 ? text : null;
+      };
       let basePoint: Point | null = null;
       let angle = 0;
       let firstLabel = "";
@@ -4076,6 +4087,7 @@ export const App = () => {
       let arrowWidth = 54;
       let arrowHeight = 18;
       let loopCurrent = false;
+      let sourceToClear: CircuitComponentNode | null = null;
 
       if (kind === "loop-current") {
         const loopNodes = selectedNodes.filter(
@@ -4163,8 +4175,15 @@ export const App = () => {
             angle = (Math.atan2(dy, dx) * 180) / Math.PI;
             arrowWidth = Math.max(18, Math.hypot(dx, dy) - 2 * grid);
           }
-          label = quote(node.name);
-          firstLabel = cleanLabel(node.name);
+          const directLabel = sourceLabelFor(node);
+          if (directLabel !== null) {
+            label = directLabel;
+            firstLabel = directLabel;
+            sourceToClear = node;
+          } else {
+            label = quote(node.name);
+            firstLabel = cleanLabel(node.name);
+          }
         }
       } else if (kind === "current" && selectedEdgeId !== null) {
         const edge = scene.edges[selectedEdgeId];
@@ -4275,7 +4294,14 @@ export const App = () => {
         rotation: angle,
         z: 6,
       };
-      setScene((current) => insertSubgraph(current, [node], []));
+      setScene((current) => {
+        // The source hands its label to the arrow; leave the source unlabeled
+        // so the quantity is not written twice.
+        const cleared = sourceToClear === null
+          ? current
+          : patchNode(current, sourceToClear.id, { name: "" } as Partial<SceneNode>);
+        return insertSubgraph(cleared, [node], []);
+      });
       selectNodes([node.id], node.id);
       setSelectedEdgeId(null);
       setNodeFocus({ kind: "object", nodeId: node.id });
