@@ -139,6 +139,7 @@ import type {
   Theme,
 } from "../model/styles.ts";
 import type { CanvasTextFocusRequest, CanvasTextTarget } from "../model/text-targets.ts";
+import { firstSubscriptSpan } from "../model/rich-text.ts";
 import type { NodeFocus } from "../model/node-focus.ts";
 import type { ImageAsset, CircuitComponentNode, CircuitJunctionNode, SceneNode, TableRow, TableSection, Visibility } from "../model/nodes.ts";
 import { resolveCircuitSettings, setCircuitStandard, type CircuitStandard } from "../model/circuit.ts";
@@ -3165,9 +3166,25 @@ export const App = () => {
       const target = event.target;
       if (target instanceof HTMLElement) {
         const tag = target.tagName.toLowerCase();
-        if (tag === "input" || tag === "textarea" || tag === "select" || target.isContentEditable) {
-          return;
-        }
+        const input = target instanceof HTMLInputElement ? target : null;
+        // Only real text editors own Ctrl+Z. A focused <select>, checkbox or
+        // colour picker must not swallow diagram undo — pasting keeps focus on
+        // the scene switcher on purpose.
+        const textEditing =
+          target.isContentEditable ||
+          tag === "textarea" ||
+          (input !== null &&
+            ![
+              "checkbox",
+              "radio",
+              "button",
+              "submit",
+              "reset",
+              "file",
+              "color",
+              "range",
+            ].includes(input.type));
+        if (textEditing) return;
       }
       event.preventDefault();
       if (isRedo) handleRedo();
@@ -5138,11 +5155,16 @@ export const App = () => {
     [],
   );
 
-  const requestFocus = useCallback((nodeId: string, target: CanvasTextTarget) => {
+  const requestFocus = useCallback((
+    nodeId: string,
+    target: CanvasTextTarget,
+    selection?: { readonly start: number; readonly end: number },
+  ) => {
     setFocusRequest((current) => ({
       nodeId,
       target,
       token: (current?.token ?? 0) + 1,
+      ...(selection === undefined ? {} : { selection }),
     }));
   }, []);
 
@@ -5158,7 +5180,13 @@ export const App = () => {
     } else {
       setNodeFocus({ kind: "object", nodeId });
     }
-    requestFocus(nodeId, target);
+    // Circuit designators are rich labels (R_6, U_"Th"): focus the index so
+    // typing replaces only the part that normally changes.
+    const selection =
+      target.kind === "nodeName" && node?.kind === "circuitComponent"
+        ? firstSubscriptSpan(node.name) ?? undefined
+        : undefined;
+    requestFocus(nodeId, target, selection);
   }, [requestFocus, scene.nodes, selectNodes]);
 
   const handleNodePartClick = useCallback((focus: NodeFocus, additive = false) => {

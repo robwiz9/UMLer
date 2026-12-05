@@ -13,6 +13,7 @@ import { serializeSceneToCetz } from "../src/export/cetz.ts";
 import { DEFAULT_EXPORT_SETTINGS } from "../src/export/page.ts";
 import { createEmptyScene } from "../src/model/scene.ts";
 import type { SceneDocument } from "../src/model/scene.ts";
+import { firstSubscriptSpan } from "../src/model/rich-text.ts";
 import type { SceneNode, CircuitComponentNode } from "../src/model/nodes.ts";
 import type { SceneEdge } from "../src/model/edges.ts";
 import { NO_MARKER } from "../src/model/edges.ts";
@@ -1424,6 +1425,18 @@ check(
     nestedLabelExport.code.includes('#("34")'),
   "nested subscripts should serialize with a smaller, lower Typst text run",
 );
+
+// Double-clicking a circuit label focuses the first subscript index.
+const indexSpan = (text: string): string | null => {
+  const span = firstSubscriptSpan(text);
+  return span === null ? null : text.slice(span.start, span.end);
+};
+check(indexSpan("R_6") === "6", "a plain subscript index is selected as-is");
+check(indexSpan('U_"Th"') === "Th", "quoted subscript contents exclude the quotes");
+check(indexSpan('R_"12"_"34"') === "12", "the first nested subscript index is selected");
+check(indexSpan("R_6^2") === "6", "a following superscript is left out of the selection");
+check(firstSubscriptSpan("R") === null, "labels without a subscript keep select-all focus");
+check(firstSubscriptSpan("R\\_6") === null, "escaped underscores are not subscript markers");
 
 console.log(`Circuit checks passed (${passed} assertions).`);
 

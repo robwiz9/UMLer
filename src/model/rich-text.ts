@@ -87,6 +87,49 @@ export const parseRichText = (input: string): readonly ParsedSegment[] => {
 export const hasRichText = (input: string): boolean =>
   /(^|[^\\])[_^]/.test(input);
 
+/**
+ * Raw-text span of the first subscript operand in a rich label.
+ *
+ * `R_6` selects the `6`, `U_"Th"` selects `Th` (without the quotes). Quoted
+ * operands deliberately exclude their quotes so replacing the selection keeps
+ * the label valid markup.
+ */
+export const firstSubscriptSpan = (
+  input: string,
+): { readonly start: number; readonly end: number } | null => {
+  for (let index = 0; index < input.length; index += 1) {
+    const character = input[index];
+    if (character === "\\") {
+      index += 1;
+      continue;
+    }
+    if (character !== "_") continue;
+    const operandStart = index + 1;
+    if (operandStart >= input.length) return null;
+    if (input[operandStart] === '"') {
+      const contentStart = operandStart + 1;
+      let cursor = contentStart;
+      while (cursor < input.length) {
+        const inner = input[cursor];
+        if (inner === "\\") {
+          cursor += 2;
+          continue;
+        }
+        if (inner === '"') break;
+        cursor += 1;
+      }
+      return cursor > contentStart
+        ? { start: contentStart, end: Math.min(cursor, input.length) }
+        : null;
+    }
+    if (input[operandStart] === "\\" && operandStart + 1 < input.length) {
+      return { start: operandStart + 1, end: operandStart + 2 };
+    }
+    return { start: operandStart, end: operandStart + 1 };
+  }
+  return null;
+};
+
 export const measureRichText = (
   input: string,
   style: TextStyle,

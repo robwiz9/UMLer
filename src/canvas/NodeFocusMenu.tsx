@@ -203,8 +203,14 @@ export const NodeFocusMenu = ({
       const element = document.getElementById(id);
       if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
         element.focus();
-        element.select();
-        element.setSelectionRange(0, element.value.length);
+        const selection = focusRequest.selection;
+        if (selection !== undefined) {
+          const end = Math.min(selection.end, element.value.length);
+          element.setSelectionRange(Math.min(selection.start, end), end);
+        } else {
+          element.select();
+          element.setSelectionRange(0, element.value.length);
+        }
       }
     }, 50);
     return () => window.clearTimeout(timer);

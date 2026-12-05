@@ -19,4 +19,6 @@ export interface CanvasTextFocusRequest {
   readonly target: CanvasTextTarget;
   /** Monotonic token so repeated double-clicks re-focus the same input. */
   readonly token: number;
+  /** Input range to select after focusing, in raw value offsets. */
+  readonly selection?: { readonly start: number; readonly end: number };
 }
