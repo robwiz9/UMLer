@@ -3826,8 +3826,8 @@ export const App = () => {
       setPreviewFrames({});
       setRotationPreview({});
       setLayoutNote(
-        `Rotated ${Object.keys(rotations).length} component${
-          Object.keys(rotations).length === 1 ? "" : "s"
+        `Rotated ${Object.keys(frames).length} object${
+          Object.keys(frames).length === 1 ? "" : "s"
         }.`,
       );
     },

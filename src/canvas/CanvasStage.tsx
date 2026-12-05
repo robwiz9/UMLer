@@ -3324,9 +3324,9 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
   };
 
   /**
-   * Multi-selection rotation is offered only for circuit components. Every
-   * selected object must be a component; a mixed selection keeps its normal
-   * drag behaviour.
+   * Multi-selection rotation is offered for circuit diagram objects. Every
+   * selected object must be a component or a junction; measurement junctions
+   * turn with the group, plain junctions only move.
    */
   const groupRotationTarget = (): {
     readonly ids: readonly string[];
@@ -3345,15 +3345,27 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
     for (const nodeId of selectedNodeIds) {
       const nodeLayout = layout.nodes[nodeId];
       const node = scene.nodes[nodeId];
-      if (nodeLayout?.kind !== "circuitComponent" || node?.kind !== "circuitComponent") {
+      if (
+        node === undefined ||
+        nodeLayout === undefined ||
+        (node.kind !== "circuitComponent" && node.kind !== "circuitJunction")
+      ) {
         return null;
       }
       // The stored frame is the unrotated local frame; the layout frame is its
       // rotated visual box. Keep the local size so the component's orientation
       // stays in `rotation` instead of being baked into width/height.
       frames[nodeId] = node.frame;
-      rotations[nodeId] = node.rotation;
-      parts.push(nodeLayout.frame);
+      if (node.kind === "circuitComponent") {
+        rotations[nodeId] = node.rotation;
+      } else if (node.measurement !== undefined) {
+        rotations[nodeId] = node.rotation ?? 0;
+      }
+      parts.push(
+        nodeLayout.kind === "circuitJunction"
+          ? nodeLayout.hitFrame ?? nodeLayout.frame
+          : nodeLayout.frame,
+      );
     }
     const bounds = unionRects(parts);
     if (bounds === null) return null;
@@ -4503,9 +4515,9 @@ export const CanvasStage = forwardRef<CanvasStageHandle, CanvasStageProps>(funct
       }
       const rotations: Record<string, number> = {};
       for (const nodeId of interaction.nodeIds) {
-        rotations[nodeId] = normalizeRotation(
-          (interaction.startRotations[nodeId] ?? 0) + snapped,
-        );
+        const start = interaction.startRotations[nodeId];
+        if (start === undefined) continue;
+        rotations[nodeId] = normalizeRotation(start + snapped);
       }
       interaction.lastFrames = frames;
       interaction.lastRotations = rotations;
