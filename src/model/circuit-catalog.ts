@@ -231,10 +231,10 @@ const voltageSource = (standard: CircuitStandard): readonly CircuitSymbolPrimiti
 const currentSource = (standard: CircuitStandard): readonly CircuitSymbolPrimitive[] =>
   standard === "iec"
     ? [
-        line(0, -27, 0, -21),
-        dot(0, -6, 15, "body", "none"),
-        dot(0, 6, 15, "body", "none"),
-        line(0, 21, 0, 27),
+        // line(0, -25, 0, -25),
+        dot(0, -6, 12, "body", "none"),
+        dot(0, 6, 12, "body", "none"),
+        // line(0, 21, 0, 27),
       ]
     : sourceCircle(standard, [
         line(0, 8, 0, -8, "body"),
