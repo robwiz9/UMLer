@@ -725,7 +725,7 @@ export const CodePanel = ({
         <header className="code-panel-head">
           <div>
             {/* <div className="code-panel-kicker"></div> */}
-            <h2>Typst</h2>
+            <h2>Diagram export</h2>
           </div>
           <button
             type="button"

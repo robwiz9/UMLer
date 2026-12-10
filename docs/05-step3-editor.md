@@ -27,8 +27,8 @@ and exports and imports scene and project JSON files. The
 with the one new scene and clears any GitHub binding. It warns that the current scenes are replaced.
 
 Scene operations reset the undo history after switching/creating/deleting and fit the canvas to the new scene.
-The layout panel can be hidden with the **Panel** toolbar toggle; the workspace then becomes a single canvas
-column and the canvas refits to the larger area. The **Panel**, **Grid**, **Snap** and **Typst** panel states
+The layout panel can be hidden with the **Options** toolbar toggle; the workspace then becomes a single canvas
+column and the canvas refits to the larger area. The **Options**, **Grid**, **Snap** and **Export** panel states
 are stored separately from the project in `localStorage` and restored on refresh.
 
 ### Scene and project files
@@ -811,7 +811,7 @@ Browser checks:
   relationship and tether are rebuilt; repeat into an object and a sequence scene;
 - copy a mixed selection containing an image and an ER table into a use-case scene; confirm the image pastes,
   the table is skipped, and the toast reports the skipped object;
-- toggle **Panel**, **Grid**, **Snap** and **Typst**, reload the page, and confirm the same four states return;
+- toggle **Options**, **Grid**, **Snap** and **Export**, reload the page, and confirm the same four states return;
 - create a scene with the **Object** type and confirm the palette and the new **Class instance** object work;
 - press `Ctrl/Cmd+X` and `Ctrl/Cmd+V` and confirm the cut objects disappear and paste back; select two objects
   and press Delete and confirm both and their attached connectors are removed;
