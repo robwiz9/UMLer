@@ -205,11 +205,11 @@ export const Toolbar = ({
         type="button"
         className={`tool-toggle ${codePanelVisible ? "on" : ""}`}
         onClick={onToggleCodePanel}
-        title="Toggle the Typst / CeTZ export panel"
+        title="Toggle the code export panel"
         aria-pressed={codePanelVisible}
       >
         <span className="tool-icon" aria-hidden="true">{"</>"}</span>
-        <span className="tool-label">Typst</span>
+        <span className="tool-label">Code</span>
       </button>
 
       {scene.meta.diagramKind == "circuit" ? null : <label className="grid-size">
@@ -316,7 +316,7 @@ export const Toolbar = ({
             }}
           >
             <span className="toolbar-menu-icon" aria-hidden="true">{"</>"}</span>
-            <span>Typst panel</span>
+            <span>Code panel</span>
             <span className="toolbar-menu-check">{codePanelVisible ? "✓" : ""}</span>
           </button>
           <div className="toolbar-level3-only">

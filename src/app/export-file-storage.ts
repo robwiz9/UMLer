@@ -7,16 +7,21 @@ import {
   isSaveFileHandleUsable,
   type SaveFileHandle,
 } from "./file-system-access.ts";
+import type { ExportLanguage } from "../export/page.ts";
 
 export interface ExportFileBinding {
   readonly handle: SaveFileHandle;
   readonly automatic: boolean;
   readonly fileName: string;
+  readonly language: ExportLanguage;
 }
 
 const DB_NAME = "umler.exportFiles";
 const DB_VERSION = 1;
 const STORE_NAME = "bindings";
+
+const keyFor = (sceneId: string, language: ExportLanguage): string =>
+  `${sceneId}:${language}`;
 
 /** Same-tab fallback when a handle cannot be structured-cloned into IndexedDB. */
 const memoryBindings = new Map<string, ExportFileBinding>();
@@ -41,11 +46,13 @@ const openDatabase = (): Promise<IDBDatabase | null> =>
 
 export const loadExportFileBinding = async (
   sceneId: string,
+  language: ExportLanguage,
 ): Promise<ExportFileBinding | null> => {
-  const memory = memoryBindings.get(sceneId);
+  const key = keyFor(sceneId, language);
+  const memory = memoryBindings.get(key);
   if (memory !== undefined) {
     if (await isSaveFileHandleUsable(memory.handle)) return memory;
-    memoryBindings.delete(sceneId);
+    memoryBindings.delete(key);
     return null;
   }
   if (typeof indexedDB === "undefined") return null;
@@ -56,7 +63,7 @@ export const loadExportFileBinding = async (
       const request = database
         .transaction(STORE_NAME, "readonly")
         .objectStore(STORE_NAME)
-        .get(sceneId);
+        .get(key);
       request.onsuccess = () => {
         const value = request.result as ExportFileBinding | undefined;
         resolve(
@@ -76,7 +83,7 @@ export const loadExportFileBinding = async (
   database.close();
   if (binding === null) return null;
   if (!(await isSaveFileHandleUsable(binding.handle))) {
-    await storeExportFileBinding(sceneId, null);
+    await storeExportFileBinding(sceneId, language, null);
     return null;
   }
   return binding;
@@ -84,10 +91,12 @@ export const loadExportFileBinding = async (
 
 export const storeExportFileBinding = async (
   sceneId: string,
+  language: ExportLanguage,
   binding: ExportFileBinding | null,
 ): Promise<void> => {
-  if (binding === null) memoryBindings.delete(sceneId);
-  else memoryBindings.set(sceneId, binding);
+  const key = keyFor(sceneId, language);
+  if (binding === null) memoryBindings.delete(key);
+  else memoryBindings.set(key, binding);
   if (typeof indexedDB === "undefined") return;
   const database = await openDatabase();
   if (database === null) return;
@@ -95,8 +104,8 @@ export const storeExportFileBinding = async (
     try {
       const transaction = database.transaction(STORE_NAME, "readwrite");
       const store = transaction.objectStore(STORE_NAME);
-      if (binding === null) store.delete(sceneId);
-      else store.put(binding, sceneId);
+      if (binding === null) store.delete(key);
+      else store.put(binding, key);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => resolve();
       transaction.onabort = () => resolve();
@@ -106,3 +115,4 @@ export const storeExportFileBinding = async (
   });
   database.close();
 };
+

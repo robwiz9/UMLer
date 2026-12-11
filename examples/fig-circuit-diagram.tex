@@ -1,0 +1,96 @@
+\begin{figure}[htbp]
+  \centering
+  \definecolor{figcircuitdiagramc0}{HTML}{111111}
+  \definecolor{figcircuitdiagramc1}{HTML}{ffffff}
+
+  \ifdefined\umlerfitbox\else\newsavebox{\umlerfitbox}\fi
+  \providecommand{\umlerfit}[2]{\sbox{\umlerfitbox}{#2}\ifdim\wd\umlerfitbox>#1\resizebox{#1}{!}{\usebox{\umlerfitbox}}\else\usebox{\umlerfitbox}\fi}
+  \ifdefined\umlerfigfigcircuitdiagrambox\else\newsavebox{\umlerfigfigcircuitdiagrambox}\fi
+  \ifdefined\umlerfigfigcircuitdiagramw\else\newdimen\umlerfigfigcircuitdiagramw\fi
+  \ifdefined\umlerfigfigcircuitdiagramh\else\newdimen\umlerfigfigcircuitdiagramh\fi
+  \providecommand{\umlerfigfigcircuitdiagramplace}[1]{\ifdim\linewidth<0.5\paperwidth{\raggedright\noindent\makebox[\linewidth][c]{#1}\par}\else{\raggedright\noindent\hspace*{\dimexpr0.5\paperwidth-1in-\oddsidemargin\relax}\makebox[0pt][c]{#1}\par}\fi}
+  \sbox{\umlerfigfigcircuitdiagrambox}{%
+    \begin{tikzpicture}[x=1pt, y=1pt]
+      % connectors
+      \draw[draw=figcircuitdiagramc0, line width=0.75pt] (54, 171) -- (108, 171);
+      \draw[draw=figcircuitdiagramc0, line width=0.75pt] (162, 171) -- (162, 153);
+      \draw[draw=figcircuitdiagramc0, line width=0.75pt] (162, 117) -- (108, 117);
+      \draw[draw=figcircuitdiagramc0, line width=0.75pt] (108, 117) -- (54, 117);
+      \draw[draw=figcircuitdiagramc0, line width=0.75pt] (54, 72) -- (108, 117);
+      \draw[draw=figcircuitdiagramc0, line width=0.75pt] (135, 243) -- (225, 171);
+      \draw[draw=figcircuitdiagramc0, line width=0.75pt] (63, 297) -- (135, 279);
+
+      % nodes
+      \draw[fill=figcircuitdiagramc1, draw=figcircuitdiagramc0, line width=0.75pt] (54, 144) circle (18);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (45, 148) -- (63, 148);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (45, 140) -- (63, 140);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (54, 162) -- (54, 171);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (54, 126) -- (54, 117);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcircuitdiagramc0] at (82, 144) {\umlerfit{11.445pt}{V\textsubscript{1}}};
+
+      \draw[fill=figcircuitdiagramc1, draw=figcircuitdiagramc0, line width=0.75pt] (117, 180) -- (153, 180) -- (153, 162) -- (117, 162) -- cycle;
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (117, 171) -- (108, 171);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (153, 171) -- (162, 171);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcircuitdiagramc0] at (135, 149) {\umlerfit{11.298pt}{R\textsubscript{1}}};
+
+      \draw[fill=figcircuitdiagramc0, draw=figcircuitdiagramc0, line width=0.75pt] (153, 126) -- (171, 126) -- (162, 144) -- cycle;
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (153, 144) -- (171, 144);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.488pt] (152, 139) -- (144, 147);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.488pt] (154, 144) -- (146, 152);
+      \draw[fill=figcircuitdiagramc0, draw=figcircuitdiagramc0, line width=0.488pt] (145, 143) -- (144, 147) -- (148, 147) -- cycle;
+      \draw[fill=figcircuitdiagramc0, draw=figcircuitdiagramc0, line width=0.488pt] (147, 148) -- (146, 152) -- (150, 152) -- cycle;
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (162, 126) -- (162, 117);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (162, 144) -- (162, 153);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcircuitdiagramc0] at (184, 135) {\umlerfit{11.592pt}{D\textsubscript{1}}};
+
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (123, 267.5) -- (147, 267.5) -- (147, 263.5) -- (123, 263.5) -- cycle;
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (123, 256.5) -- (147, 256.5);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (125, 273) -- (119, 273);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (122, 276) -- (122, 270);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (135, 267.5) -- (135, 279);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (135, 256.5) -- (135, 243);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcircuitdiagramc0] at (163, 261) {\umlerfit{11.151pt}{C\textsubscript{1}}};
+
+      \draw[fill=figcircuitdiagramc1, draw=figcircuitdiagramc0, line width=0.75pt] (207, 162) -- (243, 162) -- (243, 144) -- (207, 144) -- cycle;
+      \draw[fill=figcircuitdiagramc0, draw=figcircuitdiagramc0, line width=0.75pt] (221, 166) -- (225, 159) -- (229, 166) -- cycle;
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (207, 153) -- (198, 153);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (243, 153) -- (252, 153);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (225, 162) -- (225, 171);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcircuitdiagramc0] at (225, 121) {\umlerfit{18.007pt}{RV\textsubscript{1}}};
+
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (54, 51) circle (12);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (54, 39) circle (12);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (54, 63) -- (54, 72);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (54, 27) -- (54, 18);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcircuitdiagramc0] at (82, 45) {\umlerfit{7.36pt}{I\textsubscript{1}}};
+
+      \draw[fill=figcircuitdiagramc1, draw=figcircuitdiagramc0, line width=0.75pt] (45, 279) circle (22);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (35, 291) -- (35, 267);
+      \draw[fill=figcircuitdiagramc0, draw=figcircuitdiagramc0, line width=0.75pt] (45.01, 274.049) -- (38, 274.8) -- (42.371, 269.269) -- cycle;
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (35, 279) -- (18, 279);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (35, 285) -- (63, 297);
+      \draw[fill=none, draw=figcircuitdiagramc0, line width=0.75pt] (35, 273) -- (63, 261);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcircuitdiagramc0] at (45, 243) {\umlerfit{11.739pt}{Q\textsubscript{1}}};
+
+      \draw[fill=figcircuitdiagramc0, draw=none] (108, 117) circle (3);
+
+      % edge labels
+    \end{tikzpicture}
+  }%
+  \umlerfigfigcircuitdiagramw=270pt
+  \umlerfigfigcircuitdiagramh=324pt
+  \ifdim\linewidth<0.5\paperwidth
+    \ifdim\umlerfigfigcircuitdiagramw>\linewidth\umlerfigfigcircuitdiagramw=\linewidth\fi
+  \fi
+  \ifdim\umlerfigfigcircuitdiagramw>\dimexpr\paperwidth-20mm\relax
+    \umlerfigfigcircuitdiagramw=\dimexpr\paperwidth-20mm\relax
+  \fi
+  \ifdim\umlerfigfigcircuitdiagramh>0.95\textheight\umlerfigfigcircuitdiagramh=0.95\textheight\fi
+  \ifdim\dimexpr1.2\umlerfigfigcircuitdiagramw\relax>\umlerfigfigcircuitdiagramh
+    \umlerfigfigcircuitdiagramplace{\resizebox{!}{\umlerfigfigcircuitdiagramh}{\usebox{\umlerfigfigcircuitdiagrambox}}}
+  \else
+    \umlerfigfigcircuitdiagramplace{\resizebox{\umlerfigfigcircuitdiagramw}{!}{\usebox{\umlerfigfigcircuitdiagrambox}}}
+  \fi
+  \caption{Circuit diagram}
+  \label{fig-circuit-diagram}
+\end{figure}

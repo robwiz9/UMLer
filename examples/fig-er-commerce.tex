@@ -1,0 +1,91 @@
+\begin{figure}[htbp]
+  \centering
+  \definecolor{figentityrelationdiagramc0}{HTML}{111111}
+  \definecolor{figentityrelationdiagramc1}{HTML}{ffffff}
+  \definecolor{figentityrelationdiagramc2}{HTML}{f3f1eb}
+
+  \ifdefined\umlerfitbox\else\newsavebox{\umlerfitbox}\fi
+  \providecommand{\umlerfit}[2]{\sbox{\umlerfitbox}{#2}\ifdim\wd\umlerfitbox>#1\resizebox{#1}{!}{\usebox{\umlerfitbox}}\else\usebox{\umlerfitbox}\fi}
+  \ifdefined\umlerfigfigentityrelationdiagrambox\else\newsavebox{\umlerfigfigentityrelationdiagrambox}\fi
+  \ifdefined\umlerfigfigentityrelationdiagramw\else\newdimen\umlerfigfigentityrelationdiagramw\fi
+  \ifdefined\umlerfigfigentityrelationdiagramh\else\newdimen\umlerfigfigentityrelationdiagramh\fi
+  \providecommand{\umlerfigfigentityrelationdiagramplace}[1]{\ifdim\linewidth<0.5\paperwidth{\raggedright\noindent\makebox[\linewidth][c]{#1}\par}\else{\raggedright\noindent\hspace*{\dimexpr0.5\paperwidth-1in-\oddsidemargin\relax}\makebox[0pt][c]{#1}\par}\fi}
+  \sbox{\umlerfigfigentityrelationdiagrambox}{%
+    \begin{tikzpicture}[x=1pt, y=1pt]
+      % connectors
+      \draw[draw=figentityrelationdiagramc0, line width=0.75pt] (243, 180) -- (378, 180);
+      \begin{scope}[shift={(243, 180)}, rotate=0]
+        \draw[draw=figentityrelationdiagramc0, line width=0.75pt] (4, -5) -- (4, 5);
+      \end{scope}
+      \begin{scope}[shift={(378, 180)}, rotate=-180]
+        \draw[draw=figentityrelationdiagramc0, line width=0.75pt] (12, 0) -- (0, 5);
+        \draw[draw=figentityrelationdiagramc0, line width=0.75pt] (12, 0) -- (0, 0);
+        \draw[draw=figentityrelationdiagramc0, line width=0.75pt] (12, 0) -- (0, -5);
+        \draw[draw=figentityrelationdiagramc0, line width=0.75pt, fill=white] (16, 0) circle (3.4);
+      \end{scope}
+      \draw[draw=figentityrelationdiagramc0, line width=0.75pt, dash pattern=on 6pt off 4pt] (310.5, 90) -- (310.5, 180);
+
+      % nodes
+      \draw[fill=figentityrelationdiagramc1, draw=none] (18, 135) rectangle (243, 225);
+      \draw[fill=figentityrelationdiagramc2, draw=none] (18, 198) rectangle (243, 225);
+      \draw[draw=figentityrelationdiagramc0, line width=0.5pt] (18, 198) -- (243, 198);
+      \node[anchor=center, font=\fontsize{11.5pt}{13.8pt}\selectfont\bfseries, text=figentityrelationdiagramc0] at (130.5, 211.5) {\umlerfit{211pt}{customers}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figentityrelationdiagramc0] at (25, 187.5) {\umlerfit{186.854pt}{id: uuid}};
+      \draw[fill=figentityrelationdiagramc2, draw=figentityrelationdiagramc0, line width=0.45pt, rounded corners=2pt] (218.854, 182) rectangle (236, 193);
+      \node[anchor=center, font=\fontsize{7.2pt}{8.64pt}\selectfont\bfseries, text=figentityrelationdiagramc0] at (227.427, 187.5) {\umlerfit{15.146pt}{PK}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figentityrelationdiagramc0] at (25, 166.5) {\umlerfit{186.407pt}{email: citext}};
+      \draw[fill=figentityrelationdiagramc2, draw=figentityrelationdiagramc0, line width=0.45pt, rounded corners=2pt] (218.407, 161) rectangle (236, 172);
+      \node[anchor=center, font=\fontsize{7.2pt}{8.64pt}\selectfont\bfseries, text=figentityrelationdiagramc0] at (227.204, 166.5) {\umlerfit{15.593pt}{UQ}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figentityrelationdiagramc0] at (25, 145.5) {\umlerfit{207pt}{name: text}};
+      \draw[fill=none, draw=figentityrelationdiagramc0, line width=0.75pt] (18, 135) rectangle (243, 225);
+
+      \draw[fill=figentityrelationdiagramc1, draw=none] (378, 117) rectangle (603, 225);
+      \draw[fill=figentityrelationdiagramc2, draw=none] (378, 198) rectangle (603, 225);
+      \draw[draw=figentityrelationdiagramc0, line width=0.5pt] (378, 198) -- (603, 198);
+      \node[anchor=center, font=\fontsize{11.5pt}{13.8pt}\selectfont\bfseries, text=figentityrelationdiagramc0] at (490.5, 211.5) {\umlerfit{211pt}{orders}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figentityrelationdiagramc0] at (385, 187.875) {\umlerfit{186.854pt}{id: uuid}};
+      \draw[fill=figentityrelationdiagramc2, draw=figentityrelationdiagramc0, line width=0.45pt, rounded corners=2pt] (578.854, 182.375) rectangle (596, 193.375);
+      \node[anchor=center, font=\fontsize{7.2pt}{8.64pt}\selectfont\bfseries, text=figentityrelationdiagramc0] at (587.427, 187.875) {\umlerfit{15.146pt}{PK}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figentityrelationdiagramc0] at (385, 167.625) {\umlerfit{187.3pt}{customer\_id: uuid}};
+      \draw[fill=figentityrelationdiagramc2, draw=figentityrelationdiagramc0, line width=0.45pt, rounded corners=2pt] (579.3, 162.125) rectangle (596, 173.125);
+      \node[anchor=center, font=\fontsize{7.2pt}{8.64pt}\selectfont\bfseries, text=figentityrelationdiagramc0] at (587.65, 167.625) {\umlerfit{14.7pt}{FK}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figentityrelationdiagramc0] at (385, 147.375) {\umlerfit{207pt}{total: numeric(12,2)}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figentityrelationdiagramc0] at (385, 127.125) {\umlerfit{207pt}{placed\_at: timestamp}};
+      \draw[fill=none, draw=figentityrelationdiagramc0, line width=0.75pt] (378, 117) rectangle (603, 225);
+
+      \draw[fill=figentityrelationdiagramc1, draw=none] (207, 18) rectangle (405, 90);
+      \draw[fill=figentityrelationdiagramc2, draw=none] (207, 63) rectangle (405, 90);
+      \draw[draw=figentityrelationdiagramc0, line width=0.5pt] (207, 63) -- (405, 63);
+      \node[anchor=center, font=\fontsize{11.5pt}{13.8pt}\selectfont\bfseries, text=figentityrelationdiagramc0] at (306, 76.5) {\umlerfit{184pt}{order\_line}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figentityrelationdiagramc0] at (214, 51.75) {\umlerfit{180pt}{quantity: int}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figentityrelationdiagramc0] at (214, 29.25) {\umlerfit{180pt}{unit\_price: numeric(12,2)}};
+      \draw[fill=none, draw=figentityrelationdiagramc0, line width=0.75pt] (207, 18) rectangle (405, 90);
+
+      % edge labels
+      \draw[fill=figentityrelationdiagramc1, draw=none, rounded corners=2pt] (254.825, 196) rectangle (263.575, 211.4);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figentityrelationdiagramc0] at (259.2, 203.7) {\umlerfit{4.75pt}{1}};
+      \draw[fill=figentityrelationdiagramc1, draw=none, rounded corners=2pt] (296.074, 184.3) rectangle (324.926, 199.7);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figentityrelationdiagramc0] at (310.5, 192) {\umlerfit{24.852pt}{places}};
+      \draw[fill=figentityrelationdiagramc1, draw=none, rounded corners=2pt] (352.409, 196) rectangle (371.191, 211.4);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figentityrelationdiagramc0] at (361.8, 203.7) {\umlerfit{14.782pt}{0..*}};
+      \draw[fill=figentityrelationdiagramc1, draw=none, rounded corners=2pt] (262.344, 139.3) rectangle (306.5, 154.7);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figentityrelationdiagramc0] at (284.422, 147) {\umlerfit{40.156pt}{line items}};
+    \end{tikzpicture}
+  }%
+  \umlerfigfigentityrelationdiagramw=595.276pt
+  \umlerfigfigentityrelationdiagramh=232.934pt
+  \ifdim\linewidth<0.5\paperwidth
+    \ifdim\umlerfigfigentityrelationdiagramw>\linewidth\umlerfigfigentityrelationdiagramw=\linewidth\fi
+  \fi
+  \ifdim\umlerfigfigentityrelationdiagramw>\dimexpr\paperwidth-20mm\relax
+    \umlerfigfigentityrelationdiagramw=\dimexpr\paperwidth-20mm\relax
+  \fi
+  \ifdim\umlerfigfigentityrelationdiagramh>0.95\textheight\umlerfigfigentityrelationdiagramh=0.95\textheight\fi
+  \ifdim\dimexpr0.391304\umlerfigfigentityrelationdiagramw\relax>\umlerfigfigentityrelationdiagramh
+    \umlerfigfigentityrelationdiagramplace{\resizebox{!}{\umlerfigfigentityrelationdiagramh}{\usebox{\umlerfigfigentityrelationdiagrambox}}}
+  \else
+    \umlerfigfigentityrelationdiagramplace{\resizebox{\umlerfigfigentityrelationdiagramw}{!}{\usebox{\umlerfigfigentityrelationdiagrambox}}}
+  \fi
+  \caption{Entity-Relation diagram}
+  \label{fig-entity-relation-diagram}
+\end{figure}

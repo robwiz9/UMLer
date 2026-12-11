@@ -11,6 +11,8 @@ export type PageUnit = "mm" | "pt";
 export type ExportAlign = "left" | "center" | "right";
 export type ExportScope = "diagram" | "selection";
 export type ExportRotation = 0 | 90 | 180 | 270;
+/** Output language of the code export: Typst/CeTZ or LaTeX/TikZ. */
+export type ExportLanguage = "typst" | "tikz";
 
 /** ISO A4 in Typst points (210mm × 297mm). */
 export const A4_WIDTH_PT = 595.2756;
@@ -209,6 +211,8 @@ export interface ExportSettings {
   /** Clockwise rotation of the diagram canvas; the caption stays upright. */
   readonly rotation?: ExportRotation;
   readonly border: BorderSettings;
+  /** Output language of the code export. */
+  readonly language: ExportLanguage;
   /**
    * Caption text. `undefined` means "use the scene name"; an empty or
    * whitespace-only string deliberately means "no label".
@@ -227,6 +231,7 @@ export const DEFAULT_EXPORT_SETTINGS: ExportSettings = {
   align: "center",
   rotation: 0,
   border: DEFAULT_BORDER,
+  language: "typst",
   diagramId: "",
   resourceFolder: "assets",
   excludeReferencePoints: false,
@@ -245,6 +250,7 @@ export interface ExportSettingsPatch {
   readonly align?: ExportAlign;
   readonly rotation?: ExportRotation;
   readonly border?: Partial<BorderSettings>;
+  readonly language?: ExportLanguage;
   readonly label?: string;
   readonly diagramId?: string;
   readonly resourceFolder?: string;
@@ -309,6 +315,8 @@ export const normalizeExportSettings = (
       borderValue !== null && typeof borderValue === "object"
         ? normalizeBorder(borderValue)
         : normalizeBorder(fallback.border),
+    language:
+      value?.language === "tikz" ? "tikz" : fallback.language === "tikz" ? "tikz" : "typst",
     ...(typeof value?.label === "string"
       ? { label: value.label }
       : fallback.label !== undefined
@@ -344,6 +352,7 @@ export const persistableExportSettings = (
     align: normalized.align,
     rotation: normalized.rotation,
     border: normalized.border,
+    language: normalized.language,
     ...(normalized.label !== undefined ? { label: normalized.label } : {}),
     diagramId: normalized.diagramId,
     resourceFolder: normalized.resourceFolder,

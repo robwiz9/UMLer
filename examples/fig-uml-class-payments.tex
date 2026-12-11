@@ -1,0 +1,100 @@
+\begin{figure}[htbp]
+  \centering
+  \definecolor{figclassdiagramc0}{HTML}{111111}
+  \definecolor{figclassdiagramc1}{HTML}{ffffff}
+  \definecolor{figclassdiagramc2}{HTML}{f3f1eb}
+
+  \ifdefined\umlerfitbox\else\newsavebox{\umlerfitbox}\fi
+  \providecommand{\umlerfit}[2]{\sbox{\umlerfitbox}{#2}\ifdim\wd\umlerfitbox>#1\resizebox{#1}{!}{\usebox{\umlerfitbox}}\else\usebox{\umlerfitbox}\fi}
+  \ifdefined\umlerfigfigclassdiagrambox\else\newsavebox{\umlerfigfigclassdiagrambox}\fi
+  \ifdefined\umlerfigfigclassdiagramw\else\newdimen\umlerfigfigclassdiagramw\fi
+  \ifdefined\umlerfigfigclassdiagramh\else\newdimen\umlerfigfigclassdiagramh\fi
+  \providecommand{\umlerfigfigclassdiagramplace}[1]{\ifdim\linewidth<0.5\paperwidth{\raggedright\noindent\makebox[\linewidth][c]{#1}\par}\else{\raggedright\noindent\hspace*{\dimexpr0.5\paperwidth-1in-\oddsidemargin\relax}\makebox[0pt][c]{#1}\par}\fi}
+  \sbox{\umlerfigfigclassdiagrambox}{%
+    \begin{tikzpicture}[x=1pt, y=1pt]
+      % connectors
+      \draw[draw=figclassdiagramc0, line width=0.75pt, dash pattern=on 6pt off 4pt] (130.5, 162) -- (130.5, 234);
+      \begin{scope}[shift={(130.5, 234)}, rotate=-90]
+        \draw[draw=figclassdiagramc0, line width=0.75pt, fill=white] (0, 0) -- (10, -4.5) -- (10, 4.5) -- cycle;
+      \end{scope}
+      \draw[draw=figclassdiagramc0, line width=0.75pt] (490.5, 180) -- (490.5, 108);
+      \begin{scope}[shift={(490.5, 180)}, rotate=-90]
+        \draw[draw=figclassdiagramc0, line width=0.75pt, fill=figclassdiagramc0] (0, 0) -- (6, 3.5) -- (12, 0) -- (6, -3.5) -- cycle;
+      \end{scope}
+      \draw[draw=figclassdiagramc0, line width=0.75pt] (378, 270) -- (243, 270);
+      \begin{scope}[shift={(243, 270)}, rotate=0]
+        \draw[draw=figclassdiagramc0, line width=0.75pt] (0, 0) -- (12, 5);
+        \draw[draw=figclassdiagramc0, line width=0.75pt] (0, 0) -- (12, -5);
+      \end{scope}
+
+      % nodes
+      \draw[fill=figclassdiagramc1, draw=none] (18, 234) rectangle (243, 306);
+      \draw[fill=figclassdiagramc2, draw=none] (18, 279) rectangle (243, 306);
+      \draw[draw=figclassdiagramc0, line width=0.5pt] (18, 279) -- (243, 279);
+      \node[anchor=center, font=\fontsize{11.5pt}{13.8pt}\selectfont\bfseries, text=figclassdiagramc0] at (130.5, 296.7) {\umlerfit{211pt}{PaymentMethod}};
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont\itshape, text=figclassdiagramc0] at (130.5, 286.1) {\umlerfit{211pt}{\UseTextSymbol{T1}{\guillemotleft}interface\UseTextSymbol{T1}{\guillemotright}}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (25, 267.75) {\umlerfit{207pt}{+ authorize(amount: Money): Authorization}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (25, 245.25) {\umlerfit{207pt}{+ capture(auth: Authorization): Receipt}};
+      \draw[fill=none, draw=figclassdiagramc0, line width=0.75pt] (18, 234) rectangle (243, 306);
+
+      \draw[fill=figclassdiagramc1, draw=none] (18, 54) rectangle (243, 162);
+      \draw[fill=figclassdiagramc2, draw=none] (18, 135) rectangle (243, 162);
+      \draw[draw=figclassdiagramc0, line width=0.5pt] (18, 135) -- (243, 135);
+      \draw[draw=figclassdiagramc0, draw opacity=0.55, line width=0.5pt] (18, 86.4) -- (243, 86.4);
+      \node[anchor=center, font=\fontsize{11.5pt}{13.8pt}\selectfont\bfseries, text=figclassdiagramc0] at (130.5, 148.5) {\umlerfit{211pt}{CardPayment}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (25, 126.9) {\umlerfit{207pt}{- last4: string}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (25, 110.7) {\umlerfit{207pt}{- brand: CardBrand}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (25, 94.5) {\umlerfit{207pt}{- expiry: YearMonth}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (25, 78.3) {\umlerfit{207pt}{+ authorize(amount: Money): Authorization}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (25, 62.1) {\umlerfit{207pt}{+ capture(auth: Authorization): Receipt}};
+      \draw[fill=none, draw=figclassdiagramc0, line width=0.75pt] (18, 54) rectangle (243, 162);
+
+      \draw[fill=figclassdiagramc1, draw=none] (378, 180) rectangle (603, 306);
+      \draw[fill=figclassdiagramc2, draw=none] (378, 279) rectangle (603, 306);
+      \draw[draw=figclassdiagramc0, line width=0.5pt] (378, 279) -- (603, 279);
+      \draw[draw=figclassdiagramc0, draw opacity=0.55, line width=0.5pt] (378, 219.6) -- (603, 219.6);
+      \node[anchor=center, font=\fontsize{11.5pt}{13.8pt}\selectfont\bfseries, text=figclassdiagramc0] at (490.5, 292.5) {\umlerfit{211pt}{Order}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (385, 269.1) {\umlerfit{207pt}{- id: UUID}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (385, 249.3) {\umlerfit{207pt}{- total: Money}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (385, 229.5) {\umlerfit{207pt}{- status: OrderStatus}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (385, 209.7) {\umlerfit{207pt}{+ submit(): Receipt}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (385, 189.9) {\umlerfit{207pt}{+ cancel(): void}};
+      \draw[fill=none, draw=figclassdiagramc0, line width=0.75pt] (378, 180) rectangle (603, 306);
+
+      \draw[fill=figclassdiagramc1, draw=none] (378, 18) rectangle (603, 108);
+      \draw[fill=figclassdiagramc2, draw=none] (378, 81) rectangle (603, 108);
+      \draw[draw=figclassdiagramc0, line width=0.5pt] (378, 81) -- (603, 81);
+      \node[anchor=center, font=\fontsize{11.5pt}{13.8pt}\selectfont\bfseries, text=figclassdiagramc0] at (490.5, 94.5) {\umlerfit{211pt}{OrderLine}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (385, 70.5) {\umlerfit{207pt}{- quantity: int}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (385, 49.5) {\umlerfit{207pt}{- unitPrice: Money}};
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figclassdiagramc0] at (385, 28.5) {\umlerfit{207pt}{- discount: Percentage}};
+      \draw[fill=none, draw=figclassdiagramc0, line width=0.75pt] (378, 18) rectangle (603, 108);
+
+      % edge labels
+      \draw[fill=figclassdiagramc1, draw=none, rounded corners=2pt] (467.718, 120.94) rectangle (486.5, 136.34);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figclassdiagramc0] at (477.109, 128.64) {\umlerfit{14.782pt}{1..*}};
+      \draw[fill=figclassdiagramc1, draw=none, rounded corners=2pt] (357.425, 274.3) rectangle (366.175, 289.7);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figclassdiagramc0] at (361.8, 282) {\umlerfit{4.75pt}{1}};
+      \draw[fill=figclassdiagramc1, draw=none, rounded corners=2pt] (287.348, 274.3) rectangle (333.652, 289.7);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figclassdiagramc0] at (310.5, 282) {\umlerfit{42.303pt}{authorizes}};
+      \draw[fill=figclassdiagramc1, draw=none, rounded corners=2pt] (254.825, 286) rectangle (263.575, 301.4);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figclassdiagramc0] at (259.2, 293.7) {\umlerfit{4.75pt}{1}};
+    \end{tikzpicture}
+  }%
+  \umlerfigfigclassdiagramw=453.543pt
+  \umlerfigfigclassdiagramh=236.631pt
+  \ifdim\linewidth<0.5\paperwidth
+    \ifdim\umlerfigfigclassdiagramw>\linewidth\umlerfigfigclassdiagramw=\linewidth\fi
+  \fi
+  \ifdim\umlerfigfigclassdiagramw>\dimexpr\paperwidth-20mm\relax
+    \umlerfigfigclassdiagramw=\dimexpr\paperwidth-20mm\relax
+  \fi
+  \ifdim\umlerfigfigclassdiagramh>0.95\textheight\umlerfigfigclassdiagramh=0.95\textheight\fi
+  \ifdim\dimexpr0.521739\umlerfigfigclassdiagramw\relax>\umlerfigfigclassdiagramh
+    \umlerfigfigclassdiagramplace{\resizebox{!}{\umlerfigfigclassdiagramh}{\usebox{\umlerfigfigclassdiagrambox}}}
+  \else
+    \umlerfigfigclassdiagramplace{\resizebox{\umlerfigfigclassdiagramw}{!}{\usebox{\umlerfigfigclassdiagrambox}}}
+  \fi
+  \caption{Class diagram}
+  \label{fig-class-diagram}
+\end{figure}

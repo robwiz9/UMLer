@@ -1,0 +1,76 @@
+\begin{figure}[htbp]
+  \centering
+  \definecolor{figsequencediagramc0}{HTML}{ffffff}
+  \definecolor{figsequencediagramc1}{HTML}{111111}
+
+  \ifdefined\umlerfitbox\else\newsavebox{\umlerfitbox}\fi
+  \providecommand{\umlerfit}[2]{\sbox{\umlerfitbox}{#2}\ifdim\wd\umlerfitbox>#1\resizebox{#1}{!}{\usebox{\umlerfitbox}}\else\usebox{\umlerfitbox}\fi}
+  \ifdefined\umlerfigfigsequencediagrambox\else\newsavebox{\umlerfigfigsequencediagrambox}\fi
+  \ifdefined\umlerfigfigsequencediagramw\else\newdimen\umlerfigfigsequencediagramw\fi
+  \ifdefined\umlerfigfigsequencediagramh\else\newdimen\umlerfigfigsequencediagramh\fi
+  \providecommand{\umlerfigfigsequencediagramplace}[1]{\ifdim\linewidth<0.5\paperwidth{\raggedright\noindent\makebox[\linewidth][c]{#1}\par}\else{\raggedright\noindent\hspace*{\dimexpr0.5\paperwidth-1in-\oddsidemargin\relax}\makebox[0pt][c]{#1}\par}\fi}
+  \sbox{\umlerfigfigsequencediagrambox}{%
+    \begin{tikzpicture}[x=1pt, y=1pt]
+      % nodes
+      \draw[fill=figsequencediagramc0, draw=figsequencediagramc1, line width=0.75pt] (18, 612) rectangle (126, 648);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont\bfseries, text=figsequencediagramc1] at (72, 630) {\umlerfit{100pt}{Customer}};
+      \draw[draw=figsequencediagramc1, line width=0.7pt, dash pattern=on 4pt off 4pt] (72, 612) -- (72, 18);
+
+      \draw[fill=figsequencediagramc0, draw=figsequencediagramc1, line width=0.75pt] (198, 612) rectangle (306, 648);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont\bfseries, text=figsequencediagramc1] at (252, 630) {\umlerfit{100pt}{:OrderService}};
+      \draw[draw=figsequencediagramc1, line width=0.7pt, dash pattern=on 4pt off 4pt] (252, 612) -- (252, 18);
+      \draw[fill=figsequencediagramc0, draw=figsequencediagramc1, line width=0.7pt] (247, 306) rectangle (257, 540);
+
+      \draw[fill=figsequencediagramc0, draw=figsequencediagramc1, line width=0.75pt] (378, 612) rectangle (486, 648);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont\bfseries, text=figsequencediagramc1] at (432, 630) {\umlerfit{100pt}{:PaymentGateway}};
+      \draw[draw=figsequencediagramc1, line width=0.7pt, dash pattern=on 4pt off 4pt] (432, 612) -- (432, 18);
+      \draw[fill=figsequencediagramc0, draw=figsequencediagramc1, line width=0.7pt] (427, 360) rectangle (437, 450);
+
+      % connectors
+      \draw[draw=figsequencediagramc1, line width=0.75pt] (72, 505.08) -- (252, 505.08);
+      \begin{scope}[shift={(252, 505.08)}, rotate=-180]
+        \draw[draw=figsequencediagramc1, line width=0.75pt, fill=figsequencediagramc1] (0, 0) -- (12, -5) -- (12, 5) -- cycle;
+      \end{scope}
+      \draw[draw=figsequencediagramc1, line width=0.75pt] (252, 421.92) -- (432, 421.92);
+      \begin{scope}[shift={(432, 421.92)}, rotate=-180]
+        \draw[draw=figsequencediagramc1, line width=0.75pt, fill=figsequencediagramc1] (0, 0) -- (12, -5) -- (12, 5) -- cycle;
+      \end{scope}
+      \draw[draw=figsequencediagramc1, line width=0.75pt, dash pattern=on 6pt off 4pt] (432, 350.64) -- (252, 350.64);
+      \begin{scope}[shift={(252, 350.64)}, rotate=0]
+        \draw[draw=figsequencediagramc1, line width=0.75pt] (0, 0) -- (12, 5);
+        \draw[draw=figsequencediagramc1, line width=0.75pt] (0, 0) -- (12, -5);
+      \end{scope}
+      \draw[draw=figsequencediagramc1, line width=0.75pt, dash pattern=on 6pt off 4pt] (252, 267.48) -- (72, 267.48);
+      \begin{scope}[shift={(72, 267.48)}, rotate=0]
+        \draw[draw=figsequencediagramc1, line width=0.75pt] (0, 0) -- (12, 5);
+        \draw[draw=figsequencediagramc1, line width=0.75pt] (0, 0) -- (12, -5);
+      \end{scope}
+
+      % edge labels
+      \draw[fill=figsequencediagramc0, draw=none, rounded corners=2pt] (142.026, 515.38) rectangle (181.974, 530.78);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figsequencediagramc1] at (162, 523.08) {\umlerfit{35.948pt}{submit()}};
+      \draw[fill=figsequencediagramc0, draw=none, rounded corners=2pt] (313.201, 432.22) rectangle (370.799, 447.62);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figsequencediagramc1] at (342, 439.92) {\umlerfit{53.599pt}{charge(total)}};
+      \draw[fill=figsequencediagramc0, draw=none, rounded corners=2pt] (321.114, 360.94) rectangle (362.886, 376.34);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figsequencediagramc1] at (342, 368.64) {\umlerfit{37.772pt}{approved}};
+      \draw[fill=figsequencediagramc0, draw=none, rounded corners=2pt] (146.002, 277.78) rectangle (177.998, 293.18);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figsequencediagramc1] at (162, 285.48) {\umlerfit{27.996pt}{receipt}};
+    \end{tikzpicture}
+  }%
+  \umlerfigfigsequencediagramw=504pt
+  \umlerfigfigsequencediagramh=666pt
+  \ifdim\linewidth<0.5\paperwidth
+    \ifdim\umlerfigfigsequencediagramw>\linewidth\umlerfigfigsequencediagramw=\linewidth\fi
+  \fi
+  \ifdim\umlerfigfigsequencediagramw>\dimexpr\paperwidth-20mm\relax
+    \umlerfigfigsequencediagramw=\dimexpr\paperwidth-20mm\relax
+  \fi
+  \ifdim\umlerfigfigsequencediagramh>0.95\textheight\umlerfigfigsequencediagramh=0.95\textheight\fi
+  \ifdim\dimexpr1.321429\umlerfigfigsequencediagramw\relax>\umlerfigfigsequencediagramh
+    \umlerfigfigsequencediagramplace{\resizebox{!}{\umlerfigfigsequencediagramh}{\usebox{\umlerfigfigsequencediagrambox}}}
+  \else
+    \umlerfigfigsequencediagramplace{\resizebox{\umlerfigfigsequencediagramw}{!}{\usebox{\umlerfigfigsequencediagrambox}}}
+  \fi
+  \caption{Sequence diagram}
+  \label{fig-sequence-diagram}
+\end{figure}

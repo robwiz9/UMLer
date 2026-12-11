@@ -6,6 +6,7 @@ import {
   CETZ_EXPORT_VERSION,
   serializeSceneToCetz,
 } from "../export/cetz.ts";
+import { serializeSceneToTikz } from "../export/tikz.ts";
 import { serializeSceneToDigest, type DigestResult } from "../export/diagram-digest.ts";
 import {
   normalizeBorder,
@@ -17,6 +18,7 @@ import {
   unitToPt,
   type BorderSettings,
   type ExportAlign,
+  type ExportLanguage,
   type ExportRotation,
   type ExportScope,
   type ExportSettings,
@@ -29,6 +31,7 @@ import { cleanTypstSvg, renderTypstPng } from "../export/typst-png.ts";
 import { downloadBinaryFile, downloadBlob, downloadTextFile } from "./file-transfer.ts";
 import {
   ensureWritePermission,
+  pickTexExportFile,
   pickTypstExportFile,
   supportsSaveFilePicker,
   writeProjectToHandle,
@@ -41,6 +44,21 @@ import {
 import { useTypstPreview } from "./use-typst-preview.ts";
 
 const IMPORT_STATEMENT = `#import "@preview/cetz:${CETZ_EXPORT_VERSION}": canvas, draw`;
+
+/**
+ * LaTeX cannot load packages from an included body, so the `.tex` snippet only
+ * carries the figure; the host document preamble must declare these once.
+ * `T1`+`lmodern` give Latin Modern (the diagram font) at arbitrary sizes and
+ * make «»/accents work. The snippet self-shrinks with core LaTeX + `graphicx`,
+ * so no extra package is required.
+ */
+const TIKZ_PREAMBLE = [
+  "\\usepackage{tikz}",
+  "\\usepackage{xcolor}",
+  "\\usepackage{graphicx}",
+  "\\usepackage[T1]{fontenc}",
+  "\\usepackage{lmodern}",
+].join("\n");
 
 export interface CodePanelProps {
   readonly scene: SceneDocument;
@@ -293,6 +311,7 @@ export const CodePanel = ({
     exportSettings.excludeReferencePoints,
   );
   const [diagramId, setDiagramId] = useState<string>(exportSettings.diagramId);
+  const [language, setLanguage] = useState<ExportLanguage>(exportSettings.language);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
   const [importState, setImportState] = useState<"idle" | "copied" | "error">("idle");
   const [fileState, setFileState] = useState<"idle" | "copied" | "error">("idle");
@@ -333,7 +352,7 @@ export const CodePanel = ({
     let cancelled = false;
     setExportBinding(null);
     setAutomaticExport(false);
-    void loadExportFileBinding(scene.id).then((binding) => {
+    void loadExportFileBinding(scene.id, language).then((binding) => {
       if (cancelled || binding === null) return;
       setExportBinding(binding);
       setAutomaticExport(binding.automatic);
@@ -341,7 +360,7 @@ export const CodePanel = ({
     return () => {
       cancelled = true;
     };
-  }, [scene.id]);
+  }, [scene.id, language]);
 
   useEffect(() => {
     if (scope === "selection" && selectionCount === 0) setScope("diagram");
@@ -395,6 +414,7 @@ export const CodePanel = ({
       diagramId,
       resourceFolder,
       excludeReferencePoints,
+      language,
     }),
     [
       page,
@@ -407,6 +427,7 @@ export const CodePanel = ({
       diagramId,
       resourceFolder,
       excludeReferencePoints,
+      language,
     ],
   );
 
@@ -453,8 +474,28 @@ export const CodePanel = ({
     [scene, layout, settings, selectedNodeIds, selectedEdgeId, assets],
   );
 
-  const fileName = `${result.label}.typ`;
-  const fileCommand = `#include "${fileName}"`;
+  const tikzResult = useMemo(
+    () =>
+      serializeSceneToTikz({
+        scene,
+        layout,
+        settings,
+        selectedNodeIds,
+        selectedEdgeId,
+        assets,
+      }),
+    [scene, layout, settings, selectedNodeIds, selectedEdgeId, assets],
+  );
+
+  const activeResult = language === "tikz" ? tikzResult : result;
+
+  const fileName = `${activeResult.label}.${language === "tikz" ? "tex" : "typ"}`;
+  const fileCommand = language === "tikz" ? `\\input{${fileName}}` : `#include "${fileName}"`;
+  /** The preamble the host document needs for the active language. */
+  const importStatement = language === "tikz" ? TIKZ_PREAMBLE : IMPORT_STATEMENT;
+  /** The text actually written to the exported file. LaTeX stays a snippet. */
+  const fileContent =
+    language === "tikz" ? activeResult.code : `${IMPORT_STATEMENT}\n\n${activeResult.code}`;
 
   const previewImages = useMemo<PreviewImage[]>(
     () =>
@@ -515,7 +556,7 @@ export const CodePanel = ({
 
   const copyCode = async (): Promise<void> => {
     try {
-      await copyToClipboard(result.code);
+      await copyToClipboard(activeResult.code);
       setCopyState("copied");
     } catch {
       setCopyState("error");
@@ -526,7 +567,7 @@ export const CodePanel = ({
 
   const copyImport = async (): Promise<void> => {
     try {
-      await copyToClipboard(IMPORT_STATEMENT);
+      await copyToClipboard(importStatement);
       setImportState("copied");
     } catch {
       setImportState("error");
@@ -548,11 +589,7 @@ export const CodePanel = ({
 
   const downloadCode = (): void => {
     try {
-      downloadTextFile(
-        fileName,
-        `${IMPORT_STATEMENT}\n\n${result.code}`,
-        "text/plain;charset=utf-8",
-      );
+      downloadTextFile(fileName, fileContent, "text/plain;charset=utf-8");
       setDownloadState("saved");
     } catch {
       setDownloadState("error");
@@ -569,7 +606,10 @@ export const CodePanel = ({
 
   const chooseExportFile = async (): Promise<void> => {
     try {
-      const handle = await pickTypstExportFile(fileName);
+      const handle =
+        language === "tikz"
+          ? await pickTexExportFile(fileName)
+          : await pickTypstExportFile(fileName);
       if (handle === null) return;
       if (!(await ensureWritePermission(handle))) {
         flashExportFileState("error");
@@ -579,9 +619,10 @@ export const CodePanel = ({
         handle,
         automatic: automaticExport,
         fileName: handle.name,
+        language,
       };
       setExportBinding(binding);
-      await storeExportFileBinding(scene.id, binding);
+      await storeExportFileBinding(scene.id, language, binding);
     } catch {
       flashExportFileState("error");
     }
@@ -590,10 +631,7 @@ export const CodePanel = ({
   const saveExportFile = async (): Promise<void> => {
     if (exportBinding === null) return;
     try {
-      await writeProjectToHandle(
-        exportBinding.handle,
-        `${IMPORT_STATEMENT}\n\n${result.code}`,
-      );
+      await writeProjectToHandle(exportBinding.handle, fileContent);
       flashExportFileState("saved");
     } catch {
       flashExportFileState("error");
@@ -605,7 +643,7 @@ export const CodePanel = ({
     if (exportBinding === null) return;
     const binding = { ...exportBinding, automatic: enabled };
     setExportBinding(binding);
-    void storeExportFileBinding(scene.id, binding);
+    void storeExportFileBinding(scene.id, language, binding);
   };
 
   const ready = preview.status === "ready" && preview.svg !== undefined;
@@ -620,7 +658,7 @@ export const CodePanel = ({
           ? `${preview.durationMs ?? 0} ms`
           : "Waiting";
   const fileExportBase =
-    result.label.trim().replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "-") ||
+    activeResult.label.trim().replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "-") ||
     "uml-diagram";
 
   const flashDigestState = (state: "copied" | "saved" | "error"): void => {
@@ -653,8 +691,8 @@ export const CodePanel = ({
   const currentExportSvg = async (): Promise<string> => {
     const mounted = ready
       ? document.querySelector<SVGSVGElement>(
-          ".code-panel .code-preview-svg svg",
-        )
+        ".code-panel .code-preview-svg svg",
+      )
       : null;
     if (mounted !== null) {
       return new XMLSerializer().serializeToString(mounted);
@@ -721,11 +759,11 @@ export const CodePanel = ({
 
   return (
     <>
-      <aside className="code-panel" aria-label="Typst and CeTZ export">
+      <aside className="code-panel" aria-label="Diagram code export">
         <header className="code-panel-head">
           <div>
             {/* <div className="code-panel-kicker"></div> */}
-            <h2>Typst</h2>
+            <h2>Code export</h2>
           </div>
           <button
             type="button"
@@ -739,6 +777,35 @@ export const CodePanel = ({
         </header>
 
         <div className="code-panel-scroll">
+          <section className="code-section">
+            <div className="code-section-head">
+              <div className="code-section-title">Output language</div>
+            </div>
+            <div className="code-segmented" role="group" aria-label="Output language">
+              <button
+                type="button"
+                className={language === "typst" ? "active" : ""}
+                aria-pressed={language === "typst"}
+                onClick={() => setLanguage("typst")}
+              >
+                Typst
+              </button>
+              <button
+                type="button"
+                className={language === "tikz" ? "active" : ""}
+                aria-pressed={language === "tikz"}
+                onClick={() => setLanguage("tikz")}
+              >
+                LaTeX
+              </button>
+            </div>
+            <p className="code-hint">
+              {language === "tikz"
+                ? "LaTeX output is serialized as TikZ. Page format and margins set the printed diagram size; the live preview and PDF/PNG/SVG export stay Typst."
+                : "Typst output uses the CeTZ drawing library."}
+            </p>
+          </section>
+          <ColoredLine color="var(--line)" />
           <section className="code-section">
             <SectionToggle
               title="Export Objects"
@@ -1091,7 +1158,8 @@ export const CodePanel = ({
                   />
                 </label>
                 <p className="code-hint code-mono-hint">
-                  Reference diagram with <code>@{(result.label)}</code>
+                  Reference diagram with{" "}
+                  <code>{language === "tikz" ? `\\ref{${activeResult.label}}` : `@${activeResult.label}`}</code>
                 </p>
                 <label className="code-field">
                   <span>Resources folder</span>
@@ -1109,11 +1177,11 @@ export const CodePanel = ({
                   Place used images in the folder:
                   <code>{resourceFolder.length > 0 ? resourceFolder.replace(/\/+$/, "") : "."}/file.ext</code>
                 </p>
-                {result.images.length > 0 ? (
+                {activeResult.images.length > 0 ? (
                   <div className="code-resource-list">
                     <div className="code-section-title">Referenced files</div>
                     <ul>
-                      {result.images.map((image) => (
+                      {activeResult.images.map((image) => (
                         <li key={`${image.nodeId}:${image.path}`}>
                           <code>{image.path}</code>
                           {image.missing ? <span>missing</span> : null}
@@ -1134,7 +1202,7 @@ export const CodePanel = ({
                 </label>
                 <p className="code-hint">
                   Reference points stay on the canvas but are omitted from the
-                  generated Typst code.
+                  generated code.
                 </p>
               </>
             ) : null}
@@ -1196,30 +1264,30 @@ export const CodePanel = ({
                 <div className="code-summary">
                   <div className="code-summary-line">
                     <span>
-                      {Math.round(result.canvasWidthPt)} ×{" "}
-                      {Math.round(result.canvasHeightPt)} pt
+                      {Math.round(activeResult.canvasWidthPt)} ×{" "}
+                      {Math.round(activeResult.canvasHeightPt)} pt
                     </span>
                     <span>
-                      {Math.round(result.fit.scale * 100)}% · {pagePresetLabel(page)}
+                      {Math.round(activeResult.fit.scale * 100)}% · {pagePresetLabel(page)}
                     </span>
                   </div>
                   <div className="code-summary-line code-summary-muted">
                     <span>
-                      {result.stats.nodes} nodes · {result.stats.edges} connectors · {result.stats.labels} labels
+                      {activeResult.stats.nodes} nodes · {activeResult.stats.edges} connectors · {activeResult.stats.labels} labels
                     </span>
-                    {/* <span>{result.code.split("\n").length} lines</span> */}
+                    {/* <span>{activeResult.code.split("\n").length} lines</span> */}
                   </div>
 
-                  {result.warnings.length > 0 ? (
+                  {activeResult.warnings.length > 0 ? (
                     <ul className="code-warnings">
-                      {result.fit.fitReduced ? (
+                      {activeResult.fit.fitReduced ? (
                         <li>
                           Scaled down to fit document (requested{" "}
-                          {Math.round(result.fit.requested * 100)}%, reduced to{" "}
-                          {Math.round(result.fit.scale * 100)}%)
+                          {Math.round(activeResult.fit.requested * 100)}%, reduced to{" "}
+                          {Math.round(activeResult.fit.scale * 100)}%)
                         </li>
                       ) : null}
-                      {result.warnings.map((warning) => (
+                      {activeResult.warnings.map((warning) => (
                         <li key={warning}>{warning}</li>
                       ))}
                     </ul>
@@ -1261,15 +1329,15 @@ export const CodePanel = ({
                 {fileExportBusy === "svg" ? "Saving SVG…" : "Save as SVG"}
               </button>
             </div>
-              <label className="code-checkbox">
-                <input
-                  type="checkbox"
-                  checked={transparentPng}
-                  onChange={(event) => setTransparentPng(event.target.checked)}
-                  disabled={fileExportBusy !== null}
-                />
-                Transparent PNG background
-              </label>
+            <label className="code-checkbox">
+              <input
+                type="checkbox"
+                checked={transparentPng}
+                onChange={(event) => setTransparentPng(event.target.checked)}
+                disabled={fileExportBusy !== null}
+              />
+              Transparent PNG background
+            </label>
             {fileExportError !== null ? (
               <p className="code-hint code-warning-hint">{fileExportError}</p>
             ) : null}
@@ -1312,7 +1380,9 @@ export const CodePanel = ({
 
           <section className="code-section code-source-section">
             <div className="code-section-head">
-              <div className="code-section-title">Typst Code</div>
+              <div className="code-section-title">
+                {language === "tikz" ? "LaTeX Code" : "Typst Code"}
+              </div>
             </div>
             {missingPreviewImages.length > 0 ? (
               <p className="code-hint code-warning-hint">
@@ -1324,7 +1394,7 @@ export const CodePanel = ({
             <div
               className="code-segmented code-mode-switch"
               role="group"
-              aria-label="Typst output"
+              aria-label="Code output mode"
             >
               <button
                 type="button"
@@ -1332,7 +1402,7 @@ export const CodePanel = ({
                 aria-pressed={codeMode === "export"}
                 onClick={() => setCodeMode("export")}
               >
-                Export .typ File
+                Export {language === "tikz" ? ".tex" : ".typ"} File
               </button>
               <button
                 type="button"
@@ -1357,12 +1427,13 @@ export const CodePanel = ({
                           export to write it on <kbd>Ctrl</kbd>+<kbd>S</kbd>.</>
                       )
                     ) : (
-                      <><strong>Recommended.</strong> Pick a <code>.typ</code> file to
+                      <><strong>Recommended.</strong> Pick a{" "}
+                        <code>{language === "tikz" ? ".tex" : ".typ"}</code> file to
                         write exports directly. You can still download it instead.</>
                     )
                   ) : (
                     <><strong>Recommended.</strong> Download the standalone{" "}
-                      <code>.typ</code> file, then include it where the diagram
+                      <code>{language === "tikz" ? ".tex" : ".typ"}</code> file, then include it where the diagram
                       should appear.</>
                   )}
                 </p>
@@ -1374,7 +1445,7 @@ export const CodePanel = ({
                         title={
                           exportBinding === null
                             ? "Pick an export file first"
-                            : "Write this scene's .typ file whenever Ctrl+S saves"
+                            : `Write this scene's ${language === "tikz" ? ".tex" : ".typ"} file whenever Ctrl+S saves`
                         }
                       >
                         <input
@@ -1459,6 +1530,23 @@ export const CodePanel = ({
                     </span>
                   </button>
                 )}
+                {/* {language === "tikz" ? ( */}
+                <div className="code-import-card">
+                  <div className="code-import-head">
+                    <code className="code-import-preamble">{importStatement}</code>
+                    <button
+                      type="button"
+                      className={`code-import-copy ${importState}`}
+                      onClick={() => void copyImport()}
+                      aria-label="Copy LaTeX preamble"
+                      title={importState === "copied" ? "Copied" : "Copy LaTeX preamble"}
+                    >
+                      <CopyIcon />
+                    </button>
+                  </div>
+                  <span>Add these packages to your document preamble once.</span>
+                </div>
+
                 <div className="code-import-card">
                   <div className="code-import-head">
                     <code>{fileCommand}</code>
@@ -1485,20 +1573,36 @@ export const CodePanel = ({
                 </p> */}
                 <div className="code-import-card">
                   <div className="code-import-head">
-                    <code>{IMPORT_STATEMENT}</code>
+                    <code className="code-import-preamble">{importStatement}</code>
                     <button
                       type="button"
                       className={`code-import-copy ${importState}`}
                       onClick={() => void copyImport()}
-                      aria-label="Copy CeTZ import"
-                      title={importState === "copied" ? "Copied" : "Copy CeTZ import"}
+                      aria-label="Copy LaTeX preamble"
+                      title={importState === "copied" ? "Copied" : "Copy LaTeX preamble"}
                     >
                       <CopyIcon />
                     </button>
                   </div>
-                  <span>Import CeTZ package, then paste the source below into
-                    the document.</span>
+                  <span>Add these packages to your document preamble once.</span>
                 </div>
+                {/* <div className="code-import-card">
+                  <div className="code-import-head">
+                    <code>{importStatement.replaceAll(`\\s+`, "\n")}</code>
+                    <button
+                      type="button"
+                      className={`code-import-copy ${importState}`}
+                      onClick={() => void copyImport()}
+                    >
+                      <CopyIcon />
+                    </button>
+                  </div>
+                  <span>
+                    {language === "tikz"
+                      ? "Add these packages to your document preamble, then paste the source below into the document."
+                      : "Import CeTZ package, then paste the source below into the document."}
+                  </span>
+                </div> */}
                 <div className="code-block-wrap">
                   <button
                     type="button"
@@ -1515,7 +1619,7 @@ export const CodePanel = ({
                     </span>
                   </button>
                   <pre className="code-block" tabIndex={0}>
-                    <code>{result.code}</code>
+                    <code>{activeResult.code}</code>
                   </pre>
                 </div>
               </>

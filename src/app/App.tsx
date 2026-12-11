@@ -54,7 +54,8 @@ import {
 import { ProjectImportDialog } from "./ProjectImportDialog.tsx";
 import { SaveFilePromptDialog } from "./SaveFilePromptDialog.tsx";
 import { CETZ_EXPORT_VERSION, serializeSceneToCetz } from "../export/cetz.ts";
-import type { ExportSettings } from "../export/page.ts";
+import { serializeSceneToTikz } from "../export/tikz.ts";
+import type { ExportLanguage, ExportSettings } from "../export/page.ts";
 import { defaultDiagramId } from "../export/page.ts";
 import { loadExportFileBinding } from "./export-file-storage.ts";
 import { resolveSceneExportSettings } from "./typst-export-settings.ts";
@@ -2249,39 +2250,53 @@ export const App = () => {
 
   const writeAutomaticExport = useCallback(
     async (notify = true, shortcut = false): Promise<void> => {
-    const binding = await loadExportFileBinding(scene.id);
-    if (binding === null || !binding.automatic) return;
-    const settings = sceneExportSettings;
-    if (settings.scope !== "diagram") return;
-    try {
-      const result = serializeSceneToCetz({
-        scene,
-        layout,
-        settings,
-        selectedNodeIds: [],
-        selectedEdgeId: null,
-        assets: exportAssets,
-      });
-      await writeProjectToHandle(
-        binding.handle,
-        `${CETZ_IMPORT_STATEMENT}\n\n${result.code}`,
-      );
-      if (notify) {
+      const settings = sceneExportSettings;
+      if (settings.scope !== "diagram") return;
+      const languages: readonly ExportLanguage[] = ["typst", "tikz"];
+      try {
+        for (const language of languages) {
+          const binding = await loadExportFileBinding(scene.id, language);
+          if (binding === null || !binding.automatic) continue;
+          const content =
+            language === "tikz"
+              ? serializeSceneToTikz({
+                  scene,
+                  layout,
+                  settings,
+                  selectedNodeIds: [],
+                  selectedEdgeId: null,
+                  assets: exportAssets,
+                }).code
+              : `${CETZ_IMPORT_STATEMENT}\n\n${
+                  serializeSceneToCetz({
+                    scene,
+                    layout,
+                    settings,
+                    selectedNodeIds: [],
+                    selectedEdgeId: null,
+                    assets: exportAssets,
+                  }).code
+                }`;
+          await writeProjectToHandle(binding.handle, content);
+          if (notify) {
+            showToast(
+              shortcut
+                ? `Ctrl+S · export updated · ${binding.fileName}.`
+                : `Exported ${binding.fileName}.`,
+            );
+          }
+        }
+      } catch (error) {
         showToast(
-          shortcut
-            ? `Ctrl+S · Typst export updated · ${binding.fileName}.`
-            : `Exported ${binding.fileName}.`,
+          `Automatic export failed: ${
+            error instanceof Error ? error.message : "unknown error"
+          }`,
+          "error",
         );
       }
-    } catch (error) {
-      showToast(
-        `Automatic export failed: ${
-          error instanceof Error ? error.message : "unknown error"
-        }`,
-        "error",
-      );
-    }
-  }, [exportAssets, layout, scene, sceneExportSettings, showToast]);
+    },
+    [exportAssets, layout, scene, sceneExportSettings, showToast],
+  );
 
   const writePendingLocalSave = useCallback(
     async (snapshot: ProjectSnapshot): Promise<void> => {
@@ -3214,7 +3229,8 @@ export const App = () => {
       // A selected export target is the closest thing to a save destination;
       // do not also download the project in that case.
       const exportBinding = fileSystemAvailable
-        ? await loadExportFileBinding(scene.id)
+        ? (await loadExportFileBinding(scene.id, "typst")) ??
+          (await loadExportFileBinding(scene.id, "tikz"))
         : null;
       if (exportBinding !== null) {
         await writeAutomaticExport(true, true);

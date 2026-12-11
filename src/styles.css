@@ -4710,6 +4710,12 @@ button {
   overflow-wrap: anywhere;
 }
 
+/* Multi-line preamble: keep the package list on separate lines. */
+.code-import-card .code-import-preamble {
+  white-space: pre-wrap;
+  line-height: 1.4;
+}
+
 .code-import-copy {
   display: inline-flex;
   flex: 0 0 auto;

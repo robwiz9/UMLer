@@ -1,0 +1,81 @@
+\begin{figure}[htbp]
+  \centering
+  \definecolor{figusecasediagramc0}{HTML}{111111}
+  \definecolor{figusecasediagramc1}{HTML}{ffffff}
+  \definecolor{figusecasediagramc2}{HTML}{f0ede5}
+  \definecolor{figusecasediagramc3}{HTML}{d7d2c8}
+  \definecolor{figusecasediagramc4}{HTML}{555555}
+
+  \ifdefined\umlerfitbox\else\newsavebox{\umlerfitbox}\fi
+  \providecommand{\umlerfit}[2]{\sbox{\umlerfitbox}{#2}\ifdim\wd\umlerfitbox>#1\resizebox{#1}{!}{\usebox{\umlerfitbox}}\else\usebox{\umlerfitbox}\fi}
+  \ifdefined\umlerfigfigusecasediagrambox\else\newsavebox{\umlerfigfigusecasediagrambox}\fi
+  \ifdefined\umlerfigfigusecasediagramw\else\newdimen\umlerfigfigusecasediagramw\fi
+  \ifdefined\umlerfigfigusecasediagramh\else\newdimen\umlerfigfigusecasediagramh\fi
+  \providecommand{\umlerfigfigusecasediagramplace}[1]{\ifdim\linewidth<0.5\paperwidth{\raggedright\noindent\makebox[\linewidth][c]{#1}\par}\else{\raggedright\noindent\hspace*{\dimexpr0.5\paperwidth-1in-\oddsidemargin\relax}\makebox[0pt][c]{#1}\par}\fi}
+  \sbox{\umlerfigfigusecasediagrambox}{%
+    \begin{tikzpicture}[x=1pt, y=1pt]
+      % connectors
+      \draw[draw=figusecasediagramc0, line width=0.75pt] (90, 216) -- (207, 216);
+      \draw[draw=figusecasediagramc0, line width=0.75pt, dash pattern=on 6pt off 4pt] (369, 216) -- (414, 216);
+      \begin{scope}[shift={(414, 216)}, rotate=-180]
+        \draw[draw=figusecasediagramc0, line width=0.75pt] (0, 0) -- (12, 5);
+        \draw[draw=figusecasediagramc0, line width=0.75pt] (0, 0) -- (12, -5);
+      \end{scope}
+      \draw[draw=figusecasediagramc0, line width=0.75pt, dash pattern=on 6pt off 4pt] (288, 135) -- (288, 189);
+      \begin{scope}[shift={(288, 189)}, rotate=-90]
+        \draw[draw=figusecasediagramc0, line width=0.75pt] (0, 0) -- (12, 5);
+        \draw[draw=figusecasediagramc0, line width=0.75pt] (0, 0) -- (12, -5);
+      \end{scope}
+
+      % nodes
+      \draw[fill=none, draw=figusecasediagramc0, line width=0.75pt] (162, 18) rectangle (612, 288);
+      \node[anchor=west, font=\fontsize{10.5pt}{12.6pt}\selectfont\bfseries, text=figusecasediagramc0] at (168, 275.7) {\umlerfit{438pt}{Shop}};
+
+      \draw[fill=figusecasediagramc1, draw=figusecasediagramc0, line width=0.75pt] (54, 219.48) circle (11.52);
+      \draw[draw=figusecasediagramc0, line width=0.75pt] (54, 207.96) -- (54, 159.608);
+      \draw[draw=figusecasediagramc0, line width=0.75pt] (33.84, 194.421) -- (74.16, 194.421);
+      \draw[draw=figusecasediagramc0, line width=0.75pt] (54, 159.608) -- (39.6, 124.6);
+      \draw[draw=figusecasediagramc0, line width=0.75pt] (54, 159.608) -- (68.4, 124.6);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figusecasediagramc0] at (54, 118.3) {\umlerfit{72pt}{Customer}};
+
+      \draw[fill=figusecasediagramc1, draw=figusecasediagramc0, line width=0.75pt] (288, 216) ellipse (81 and 27);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figusecasediagramc0] at (288, 216) {\umlerfit{150pt}{Checkout}};
+
+      \draw[fill=figusecasediagramc1, draw=figusecasediagramc0, line width=0.75pt] (486, 216) ellipse (72 and 27);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figusecasediagramc0] at (486, 216) {\umlerfit{132pt}{Pay}};
+
+      \draw[fill=figusecasediagramc1, draw=figusecasediagramc0, line width=0.75pt] (288, 108) ellipse (81 and 27);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figusecasediagramc0] at (288, 108) {\umlerfit{150pt}{Email receipt}};
+
+      \draw[fill=figusecasediagramc2, draw=none] (666, 215.65) rectangle (810, 288);
+      \draw[draw=figusecasediagramc3, line width=0.6pt] (666, 288) -- (810, 215.65);
+      \draw[draw=figusecasediagramc3, line width=0.6pt] (810, 288) -- (666, 215.65);
+      \node[anchor=center, font=\fontsize{8pt}{9.6pt}\selectfont, text=figusecasediagramc4] at (738, 251.825) {\umlerfit{144pt}{IMAGE}};
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figusecasediagramc0] at (738, 204.3) {\umlerfit{132pt}{Figure 1 — imported refer…}};
+
+      % edge labels
+      \draw[fill=figusecasediagramc1, draw=none, rounded corners=2pt] (134.825, 220.3) rectangle (162.175, 235.7);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figusecasediagramc0] at (148.5, 228) {\umlerfit{23.351pt}{starts}};
+      \draw[fill=figusecasediagramc1, draw=none, rounded corners=2pt] (366.273, 248) rectangle (416.727, 263.4);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figusecasediagramc0] at (391.5, 255.7) {\umlerfit{46.455pt}{\UseTextSymbol{T1}{\guillemotleft} include \UseTextSymbol{T1}{\guillemotright}}};
+      \draw[fill=figusecasediagramc1, draw=none, rounded corners=2pt] (227.398, 166.3) rectangle (276, 181.7);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figusecasediagramc0] at (251.699, 174) {\umlerfit{44.602pt}{\UseTextSymbol{T1}{\guillemotleft} extend \UseTextSymbol{T1}{\guillemotright}}};
+    \end{tikzpicture}
+  }%
+  \umlerfigfigusecasediagramw=595.276pt
+  \umlerfigfigusecasediagramh=219.993pt
+  \ifdim\linewidth<0.5\paperwidth
+    \ifdim\umlerfigfigusecasediagramw>\linewidth\umlerfigfigusecasediagramw=\linewidth\fi
+  \fi
+  \ifdim\umlerfigfigusecasediagramw>\dimexpr\paperwidth-20mm\relax
+    \umlerfigfigusecasediagramw=\dimexpr\paperwidth-20mm\relax
+  \fi
+  \ifdim\umlerfigfigusecasediagramh>0.95\textheight\umlerfigfigusecasediagramh=0.95\textheight\fi
+  \ifdim\dimexpr0.369565\umlerfigfigusecasediagramw\relax>\umlerfigfigusecasediagramh
+    \umlerfigfigusecasediagramplace{\resizebox{!}{\umlerfigfigusecasediagramh}{\usebox{\umlerfigfigusecasediagrambox}}}
+  \else
+    \umlerfigfigusecasediagramplace{\resizebox{\umlerfigfigusecasediagramw}{!}{\usebox{\umlerfigfigusecasediagrambox}}}
+  \fi
+  \caption{Use Case diagram}
+  \label{fig-use-case-diagram}
+\end{figure}

@@ -1,0 +1,98 @@
+\begin{figure}[htbp]
+  \centering
+  \definecolor{figcommunicationdiagramc0}{HTML}{111111}
+  \definecolor{figcommunicationdiagramc1}{HTML}{ffffff}
+
+  \ifdefined\umlerfitbox\else\newsavebox{\umlerfitbox}\fi
+  \providecommand{\umlerfit}[2]{\sbox{\umlerfitbox}{#2}\ifdim\wd\umlerfitbox>#1\resizebox{#1}{!}{\usebox{\umlerfitbox}}\else\usebox{\umlerfitbox}\fi}
+  \ifdefined\umlerfigfigcommunicationdiagrambox\else\newsavebox{\umlerfigfigcommunicationdiagrambox}\fi
+  \ifdefined\umlerfigfigcommunicationdiagramw\else\newdimen\umlerfigfigcommunicationdiagramw\fi
+  \ifdefined\umlerfigfigcommunicationdiagramh\else\newdimen\umlerfigfigcommunicationdiagramh\fi
+  \providecommand{\umlerfigfigcommunicationdiagramplace}[1]{\ifdim\linewidth<0.5\paperwidth{\raggedright\noindent\makebox[\linewidth][c]{#1}\par}\else{\raggedright\noindent\hspace*{\dimexpr0.5\paperwidth-1in-\oddsidemargin\relax}\makebox[0pt][c]{#1}\par}\fi}
+  \sbox{\umlerfigfigcommunicationdiagrambox}{%
+    \begin{tikzpicture}[x=1pt, y=1pt]
+      % connectors
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (76.5, 218.3) -- (76.5, 137.3);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (135, 119.3) -- (252, 119.3);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (369, 119.3) -- (477, 119.3);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (535.5, 101.3) -- (535.5, 56.3) -- (310.5, 56.3) -- (310.5, 101.3);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (369, 128.3) -- (432, 128.3) -- (432, 164.3) -- (360, 164.3) -- (360, 137.3);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (310.5, 137.3) -- (310.5, 218.3);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (252, 236.3) -- (135, 236.3);
+
+      % nodes
+      \draw[fill=figcommunicationdiagramc1, draw=figcommunicationdiagramc0, line width=0.75pt] (18, 218.3) rectangle (135, 254.3);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (76.5, 236.3) {\umlerfit{105pt}{:CheckoutUI}};
+      \draw[draw=figcommunicationdiagramc0, line width=0.6pt] (43.772, 228) -- (109.228, 228);
+
+      \draw[fill=figcommunicationdiagramc1, draw=figcommunicationdiagramc0, line width=0.75pt] (252, 218.3) rectangle (369, 254.3);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (310.5, 236.3) {\umlerfit{105pt}{:OrderService}};
+      \draw[draw=figcommunicationdiagramc0, line width=0.6pt] (275.4, 228) -- (345.6, 228);
+
+      \draw[fill=figcommunicationdiagramc1, draw=figcommunicationdiagramc0, line width=0.75pt] (18, 101.3) rectangle (135, 137.3);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (76.5, 119.3) {\umlerfit{105pt}{:Order}};
+      \draw[draw=figcommunicationdiagramc0, line width=0.6pt] (57.59, 111) -- (95.41, 111);
+
+      \draw[fill=figcommunicationdiagramc1, draw=figcommunicationdiagramc0, line width=0.75pt] (252, 101.3) rectangle (369, 137.3);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (310.5, 119.3) {\umlerfit{105pt}{:PaymentGateway}};
+      \draw[draw=figcommunicationdiagramc0, line width=0.6pt] (275.4, 111) -- (345.6, 111);
+
+      \draw[fill=figcommunicationdiagramc1, draw=figcommunicationdiagramc0, line width=0.75pt] (477, 101.3) rectangle (594, 137.3);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (535.5, 119.3) {\umlerfit{105pt}{:Inventory}};
+      \draw[draw=figcommunicationdiagramc0, line width=0.6pt] (508.148, 111) -- (562.852, 111);
+
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (99, 195.8) -- (99, 159.8);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (96.2, 165.8) -- (99, 159.8) -- (101.8, 165.8);
+      \draw[fill=figcommunicationdiagramc1, draw=none, rounded corners=2pt] (122.365, 189.5) rectangle (169.635, 202.1);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (146, 195.8) {\umlerfit{47.271pt}{\textup{1}\textup{: }\textup{create()}}};
+
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (180, 137.3) -- (216, 137.3);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (210, 134.5) -- (216, 137.3) -- (210, 140.1);
+      \draw[fill=figcommunicationdiagramc1, draw=none, rounded corners=2pt] (166.773, 150) rectangle (229.227, 162.6);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (198, 156.3) {\umlerfit{62.454pt}{\textup{2}\textup{: }\textup{authorize()}}};
+
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (405, 105.8) -- (441, 105.8);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (435, 103) -- (441, 105.8) -- (435, 108.6);
+      \draw[fill=figcommunicationdiagramc1, draw=none, rounded corners=2pt] (397.28, 86.5) rectangle (448.72, 99.1);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (423, 92.8) {\umlerfit{51.439pt}{\textup{3}\textup{: }\textup{reserve()}}};
+
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (441, 38.3) -- (405, 38.3);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (411, 41.1) -- (405, 38.3) -- (411, 35.5);
+      \draw[fill=figcommunicationdiagramc1, draw=none, rounded corners=2pt] (394.361, 18) rectangle (451.639, 30.6);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (423, 24.3) {\umlerfit{57.277pt}{\textup{4}\textup{: }\textup{reserved()}}};
+
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (450, 163.8) -- (450, 127.8);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (447.2, 133.8) -- (450, 127.8) -- (452.8, 133.8);
+      \draw[fill=figcommunicationdiagramc1, draw=none, rounded corners=2pt] (374.822, 139.5) rectangle (417.178, 152.1);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (396, 145.8) {\umlerfit{42.357pt}{\textup{5}\textup{: }\textup{retry()}}};
+
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (324, 162.8) -- (324, 192.8);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (326.8, 186.8) -- (324, 192.8) -- (321.2, 186.8);
+      \draw[fill=figcommunicationdiagramc1, draw=none, rounded corners=2pt] (336.858, 171.5) rectangle (391.142, 184.1);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (364, 177.8) {\umlerfit{54.285pt}{\textup{6}\textup{: }\textup{capture()}}};
+
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (216, 254.3) -- (180, 254.3);
+      \draw[draw=figcommunicationdiagramc0, line width=0.75pt] (186, 257.1) -- (180, 254.3) -- (186, 251.5);
+      \draw[fill=figcommunicationdiagramc1, draw=none, rounded corners=2pt] (165.608, 267) rectangle (230.392, 279.6);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figcommunicationdiagramc0] at (198, 273.3) {\umlerfit{64.785pt}{\textup{7}\textup{: }\textup{confirmed()}}};
+
+      % edge labels
+    \end{tikzpicture}
+  }%
+  \umlerfigfigcommunicationdiagramw=595.276pt
+  \umlerfigfigcommunicationdiagramh=289.467pt
+  \ifdim\linewidth<0.5\paperwidth
+    \ifdim\umlerfigfigcommunicationdiagramw>\linewidth\umlerfigfigcommunicationdiagramw=\linewidth\fi
+  \fi
+  \ifdim\umlerfigfigcommunicationdiagramw>\dimexpr\paperwidth-20mm\relax
+    \umlerfigfigcommunicationdiagramw=\dimexpr\paperwidth-20mm\relax
+  \fi
+  \ifdim\umlerfigfigcommunicationdiagramh>0.95\textheight\umlerfigfigcommunicationdiagramh=0.95\textheight\fi
+  \ifdim\dimexpr0.486275\umlerfigfigcommunicationdiagramw\relax>\umlerfigfigcommunicationdiagramh
+    \umlerfigfigcommunicationdiagramplace{\resizebox{!}{\umlerfigfigcommunicationdiagramh}{\usebox{\umlerfigfigcommunicationdiagrambox}}}
+  \else
+    \umlerfigfigcommunicationdiagramplace{\resizebox{\umlerfigfigcommunicationdiagramw}{!}{\usebox{\umlerfigfigcommunicationdiagrambox}}}
+  \fi
+  \caption{Communication diagram}
+  \label{fig-communication-diagram}
+\end{figure}

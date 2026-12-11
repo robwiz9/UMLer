@@ -99,6 +99,27 @@ export const pickTypstExportFile = async (
   }
 };
 
+export const pickTexExportFile = async (
+  suggestedName: string,
+): Promise<SaveFileHandle | null> => {
+  const picker = pickerWindow().showSaveFilePicker;
+  if (picker === undefined) return null;
+  try {
+    return await picker({
+      suggestedName,
+      types: [
+        {
+          description: "LaTeX source",
+          accept: { "text/plain": [".tex"] },
+        },
+      ],
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") return null;
+    throw error;
+  }
+};
+
 export const pickProjectOpenFile = async (): Promise<{
   readonly handle: SaveFileHandle;
   readonly file: File;

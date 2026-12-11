@@ -1,0 +1,77 @@
+\begin{figure}[htbp]
+  \centering
+  \definecolor{figstatemachinediagramc0}{HTML}{111111}
+  \definecolor{figstatemachinediagramc1}{HTML}{7776bc}
+  \definecolor{figstatemachinediagramc2}{HTML}{ffffff}
+
+  \ifdefined\umlerfitbox\else\newsavebox{\umlerfitbox}\fi
+  \providecommand{\umlerfit}[2]{\sbox{\umlerfitbox}{#2}\ifdim\wd\umlerfitbox>#1\resizebox{#1}{!}{\usebox{\umlerfitbox}}\else\usebox{\umlerfitbox}\fi}
+  \ifdefined\umlerfigfigstatemachinediagrambox\else\newsavebox{\umlerfigfigstatemachinediagrambox}\fi
+  \ifdefined\umlerfigfigstatemachinediagramw\else\newdimen\umlerfigfigstatemachinediagramw\fi
+  \ifdefined\umlerfigfigstatemachinediagramh\else\newdimen\umlerfigfigstatemachinediagramh\fi
+  \providecommand{\umlerfigfigstatemachinediagramplace}[1]{\ifdim\linewidth<0.5\paperwidth{\raggedright\noindent\makebox[\linewidth][c]{#1}\par}\else{\raggedright\noindent\hspace*{\dimexpr0.5\paperwidth-1in-\oddsidemargin\relax}\makebox[0pt][c]{#1}\par}\fi}
+  \sbox{\umlerfigfigstatemachinediagrambox}{%
+    \begin{tikzpicture}[x=1pt, y=1pt]
+      % connectors
+      \draw[draw=figstatemachinediagramc0, line width=0.75pt] (40.424, 189) -- (94.424, 189);
+      \begin{scope}[shift={(94.424, 189)}, rotate=-180]
+        \draw[draw=figstatemachinediagramc0, line width=0.75pt] (0, 0) -- (12, 5);
+        \draw[draw=figstatemachinediagramc0, line width=0.75pt] (0, 0) -- (12, -5);
+      \end{scope}
+      \draw[draw=figstatemachinediagramc0, line width=0.75pt] (274.424, 189) -- (328.424, 189);
+      \begin{scope}[shift={(328.424, 189)}, rotate=-180]
+        \draw[draw=figstatemachinediagramc0, line width=0.75pt] (0, 0) -- (12, 5);
+        \draw[draw=figstatemachinediagramc0, line width=0.75pt] (0, 0) -- (12, -5);
+      \end{scope}
+      \draw[draw=figstatemachinediagramc0, line width=0.75pt] (436.424, 162) -- (436.424, 72);
+      \begin{scope}[shift={(436.424, 72)}, rotate=90]
+        \draw[draw=figstatemachinediagramc0, line width=0.75pt] (0, 0) -- (12, 5);
+        \draw[draw=figstatemachinediagramc0, line width=0.75pt] (0, 0) -- (12, -5);
+      \end{scope}
+      \draw[draw=figstatemachinediagramc0, line width=0.75pt] (535.424, 72) -- (535.424, 153) -- (642.924, 153) -- (642.924, 180);
+      \begin{scope}[shift={(642.924, 180)}, rotate=-90]
+        \draw[draw=figstatemachinediagramc0, line width=0.75pt] (0, 0) -- (12, 5);
+        \draw[draw=figstatemachinediagramc0, line width=0.75pt] (0, 0) -- (12, -5);
+      \end{scope}
+
+      % nodes
+      \draw[fill=figstatemachinediagramc0, draw=none] (31.424, 189) circle (4.95);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figstatemachinediagramc0] at (31.424, 169.7) {\umlerfit{26.848pt}{initial}};
+
+      \draw[fill=figstatemachinediagramc1, draw=figstatemachinediagramc0, line width=0.75pt, rounded corners=12pt] (94.424, 162) rectangle (274.424, 216);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figstatemachinediagramc0] at (184.424, 189) {\umlerfit{168pt}{Idle}};
+
+      \draw[fill=figstatemachinediagramc1, draw=figstatemachinediagramc0, line width=0.75pt, rounded corners=12pt] (328.424, 162) rectangle (544.424, 216);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figstatemachinediagramc0] at (436.424, 189) {\umlerfit{204pt}{Awaiting payment}};
+
+      \draw[fill=figstatemachinediagramc1, draw=figstatemachinediagramc0, line width=0.75pt, rounded corners=12pt] (328.424, 18) rectangle (544.424, 72);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figstatemachinediagramc0] at (436.424, 45) {\umlerfit{204pt}{Fulfilled}};
+
+      \draw[fill=figstatemachinediagramc2, draw=figstatemachinediagramc0, line width=1pt] (643.424, 189) circle (9);
+      \draw[fill=figstatemachinediagramc0, draw=none] (643.424, 189) circle (5.22);
+      \node[anchor=center, font=\fontsize{10.5pt}{12.6pt}\selectfont, text=figstatemachinediagramc0] at (586.276, 155.165) {\umlerfit{19.845pt}{final}};
+
+      % edge labels
+      \draw[fill=figstatemachinediagramc2, draw=none, rounded corners=2pt] (226.818, 192.944) rectangle (370.079, 208.344);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figstatemachinediagramc0] at (298.449, 200.644) {\umlerfit{139.26pt}{submit [total > 0] / reserve stock}};
+      \draw[fill=figstatemachinediagramc2, draw=none, rounded corners=2pt] (352.652, 121.3) rectangle (432.424, 136.7);
+      \node[anchor=center, font=\fontsize{9.5pt}{11.4pt}\selectfont, text=figstatemachinediagramc0] at (392.538, 129) {\umlerfit{75.772pt}{paymentApproved}};
+    \end{tikzpicture}
+  }%
+  \umlerfigfigstatemachinediagramw=595.276pt
+  \umlerfigfigstatemachinediagramh=207.771pt
+  \ifdim\linewidth<0.5\paperwidth
+    \ifdim\umlerfigfigstatemachinediagramw>\linewidth\umlerfigfigstatemachinediagramw=\linewidth\fi
+  \fi
+  \ifdim\umlerfigfigstatemachinediagramw>\dimexpr\paperwidth-20mm\relax
+    \umlerfigfigstatemachinediagramw=\dimexpr\paperwidth-20mm\relax
+  \fi
+  \ifdim\umlerfigfigstatemachinediagramh>0.95\textheight\umlerfigfigstatemachinediagramh=0.95\textheight\fi
+  \ifdim\dimexpr0.349033\umlerfigfigstatemachinediagramw\relax>\umlerfigfigstatemachinediagramh
+    \umlerfigfigstatemachinediagramplace{\resizebox{!}{\umlerfigfigstatemachinediagramh}{\usebox{\umlerfigfigstatemachinediagrambox}}}
+  \else
+    \umlerfigfigstatemachinediagramplace{\resizebox{\umlerfigfigstatemachinediagramw}{!}{\usebox{\umlerfigfigstatemachinediagrambox}}}
+  \fi
+  \caption{State Machine diagram}
+  \label{fig-state-machine-diagram}
+\end{figure}

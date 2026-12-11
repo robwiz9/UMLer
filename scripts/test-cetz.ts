@@ -549,6 +549,19 @@ if (stateFixture !== undefined) {
     stateResult.code.includes('[#("final")]'),
     "final pseudostate label is serialized",
   );
+  // The caption plate keeps the free label legible over lines and symbols.
+  const stateLines = stateResult.code.split("\n");
+  for (const caption of ['[#("initial")]', '[#("final")]']) {
+    const index = stateLines.findIndex((line) => line.includes(caption));
+    check(index > 1, `${caption} line exists`);
+    if (index > 1) {
+      check(
+        stateLines[index - 1]?.includes("draw.rect") === true &&
+          stateLines[index - 1]?.includes("fill:") === true,
+        `${caption} has a filled plate`,
+      );
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

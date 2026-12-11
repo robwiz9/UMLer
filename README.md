@@ -1,7 +1,8 @@
 # UMLer
 
 A UX-focused editor for **ER**, **UML** and **circuit** diagrams — Use Case, Class, Sequence, Communication,
-State Machine and Circuit — with a skeleton-first interactive canvas and a **Typst + CeTZ** rendering/export core.
+State Machine and Circuit — with a skeleton-first interactive canvas and a **Typst + CeTZ** rendering core plus
+**LaTeX/TikZ** code export.
 
 ## Run it
 
@@ -46,6 +47,7 @@ the manual client-id setup and personal-access-token fallback.
 | [06 — Step 4 export](docs/06-step4-export.md) | Visual conventions vs CeTZ, selection bounds, page fitting, serializer, image resources, live WASM preview |
 | [07 — Circuit extension](docs/07-circuit-diagram-extension.md) | Circuit diagram kind: components, junctions, wires, omega crossings, 45° rotation, searchable palette, IEC/ANSI standard switch |
 | [08 — Live collaboration](docs/08-live-collaboration.md) | Temporary room-backed live editing, presence, cursors, last-confirmed field wins, GitHub leader autosave, auth and deployment limits |
+| [09 — LaTeX / TikZ export](docs/09-tikz-export.md) | TikZ serializer parallel to CeTZ, shared selection/fit/projection, per-language syntax guides, both-language auto-export |
 
 ## Repository layout
 
@@ -54,7 +56,7 @@ src/model/        framework-agnostic scene graph + derived layout types + valida
                  (circuit vocabulary/catalogue and junction/wire edits also live here)
 src/layout/       text measurer, Phase 1 layout pass, A* router, auto-layout, snap/index helpers
 src/canvas/       SVG grid, node/edge skeleton renderers, endpoint popover, camera and port handles
-src/export/       selection resolver, page-fit math, Typst/CeTZ serializer and typst.ts preview bridge
+src/export/       selection resolver, page-fit math, Typst/CeTZ and LaTeX/TikZ serializers, typst.ts preview bridge
 src/app/          React shell, theme/text-style panels, history, table/edge editors and the export panel
 src/res/          bundled Latin Modern Roman and Mono font assets
 src/fixtures/     six example scenes (ER, class, sequence, use case, state, communication)
@@ -154,6 +156,20 @@ deployment notes and current limitations are in
   for direct **Save to file** and per-scene **Automatic export** on Ctrl+S, or download plus a copyable
   `#include` instruction) and **View Source Code** (manual-paste import, copy action and code block). The
   written/downloaded file prepends the versioned CeTZ import so it can be included directly.
+- **LaTeX / TikZ output**: the panel's **Output language** switch adds a **LaTeX** option alongside Typst. The
+  TikZ serializer shares the same selection, page-fit and projection math, so both outputs agree on every
+  coordinate and glyph. The LaTeX result is a preamble-free `figure` + `tikzpicture` snippet (coordinates in
+  points via `x=1pt, y=1pt`), with `\definecolor` per hex colour, rotated-`scope` UML/ER endpoint markers, and
+  visual reference points carrying `\label`. The syntax guides switch with the language: the preamble
+  (`tikz`, `xcolor`, `graphicx`, `[T1]{fontenc}`, `lmodern`), `\input{file.tex}` to include the file, and
+  `\ref{fig-…}` instead of `@fig-…`. The printed LaTeX size and placement follow the panel's page and margins
+  (the preview size): the snippet emits at natural size, centres the picture on the page and scales it as
+  vector graphics, so glyph proportions never drift and a full-width diagram never straddles a two-column
+  layout. Every boxed text is re-measured by TeX and shrunk only if it would overflow its cell, so table
+  contents never spill into a badge or across a border with any font package. Images that pdfLaTeX cannot
+  embed (SVG) become a labelled placeholder with a warning. Preview and PDF/PNG/SVG export stay Typst; the
+  language choice is persisted per scene, and Ctrl+S automatic export writes both a `.typ` and a `.tex`
+  target when both are picked.
 - **Page fitting never stretches implicitly.** At 100% a small diagram keeps its natural size; it is only
   reduced (aspect ratio preserved) when it would not fit the page. An explicit zoom above 100% is honoured
   until the page limit. Selection export keeps absolute object sizes; only the origin moves. Border padding
