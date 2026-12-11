@@ -249,7 +249,7 @@ control that disables further live compiles, an **Expand** modal with 25–400%
 zoom and a 100% reset, and a note explaining the 0.5.2/0.5.3 split. If compilation
 fails, the diagnostics are shown and the code remains copyable.
 
-## 8. Panel controls
+## 8. Options controls
 
 | Control | Behaviour |
 |---|---|

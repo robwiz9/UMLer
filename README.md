@@ -182,7 +182,7 @@ deployment notes and current limitations are in
   rather than embedded bytes.
 - Infinite pan/zoom SVG canvas with fit (max 150% for small diagrams); pan on right- or middle-drag.
 - Configurable 9 pt grid (3–72 pt), major lines every 4 cells.
-- Grid snapping and node-to-node alignment guides. The **Panel**, **Grid**, **Snap** and **Typst** toggles
+- Grid snapping and node-to-node alignment guides. The **Options**, **Grid**, **Snap** and **Export** toggles
   are remembered across refreshes in browser storage.
 - Node drag, **four-corner resize** and live commit/revision handling. The corners of the selection frame are
   resize handles; corner connection arrows are gone, and table/class east-west ports sit at the header centre
@@ -553,7 +553,7 @@ and cut/paste restored the objects. Cross-diagram checks: copied multiple ER obj
 confirmed all converted objects were pasted together at the pointer; the conversion tests cover preserved
 relationships and edge tethers, plus skipped unconvertible objects. Then copied a class and pasted it into an
 object scene as `:orders`, and into a sequence scene as a lifeline with an `:orders` head. UI preference
-checks: toggled **Panel**, **Grid**, **Snap** and **Typst** off/on and confirmed the same states returned after
+checks: toggled **Options**, **Grid**, **Snap** and **Export** off/on and confirmed the same states returned after
 a page refresh. Latest typography checks: verified larger UI/diagram type, header/row/comment/connector
 Text style controls, B/I/M + size/Color overrides, live theme tint and size changes, transparent object
 background, Reset theme, badge baseline centring, and the tighter new-use-case default; confirmed new objects
