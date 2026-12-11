@@ -1,8 +1,8 @@
 {
   "format": "umler.project",
   "version": 1,
-  "exportedAt": "2026-11-25T23:25:25.344Z",
-  "activeSceneId": "scene_er_commerce",
+  "exportedAt": "2026-12-11T22:21:33.820Z",
+  "activeSceneId": "scene_974d1e82",
   "scenes": [
     {
       "schemaVersion": "umler.scene/1",
@@ -683,7 +683,35 @@
           "z": 10
         }
       },
-      "assets": {}
+      "assets": {},
+      "exportSettings": {
+        "page": {
+          "preset": "a4-portrait",
+          "customWidth": 210,
+          "customHeight": 297,
+          "unit": "mm",
+          "margins": {
+            "top": 0,
+            "right": 25,
+            "bottom": 0,
+            "left": 25
+          }
+        },
+        "zoom": 1,
+        "scope": "diagram",
+        "align": "center",
+        "rotation": 0,
+        "border": {
+          "enabled": false,
+          "color": "#111111",
+          "width": 0.75,
+          "padding": 6
+        },
+        "language": "tikz",
+        "diagramId": "fig-er-commerce",
+        "resourceFolder": "assets",
+        "excludeReferencePoints": false
+      }
     },
     {
       "schemaVersion": "umler.scene/1",
@@ -1452,7 +1480,35 @@
           "z": 10
         }
       },
-      "assets": {}
+      "assets": {},
+      "exportSettings": {
+        "page": {
+          "preset": "a4-portrait",
+          "customWidth": 210,
+          "customHeight": 297,
+          "unit": "mm",
+          "margins": {
+            "top": 0,
+            "right": 25,
+            "bottom": 0,
+            "left": 25
+          }
+        },
+        "zoom": 1,
+        "scope": "diagram",
+        "align": "center",
+        "rotation": 0,
+        "border": {
+          "enabled": false,
+          "color": "#111111",
+          "width": 0.75,
+          "padding": 6
+        },
+        "language": "tikz",
+        "diagramId": "fig-uml-class-payments",
+        "resourceFolder": "assets",
+        "excludeReferencePoints": false
+      }
     },
     {
       "schemaVersion": "umler.scene/1",
@@ -2032,17 +2088,45 @@
           "z": 10
         }
       },
-      "assets": {}
+      "assets": {},
+      "exportSettings": {
+        "page": {
+          "preset": "a4-portrait",
+          "customWidth": 210,
+          "customHeight": 297,
+          "unit": "mm",
+          "margins": {
+            "top": 0,
+            "right": 25,
+            "bottom": 0,
+            "left": 25
+          }
+        },
+        "zoom": 1,
+        "scope": "diagram",
+        "align": "center",
+        "rotation": 0,
+        "border": {
+          "enabled": false,
+          "color": "#111111",
+          "width": 0.75,
+          "padding": 6
+        },
+        "language": "tikz",
+        "diagramId": "fig-uml-sequence-checkout",
+        "resourceFolder": "assets",
+        "excludeReferencePoints": false
+      }
     },
     {
       "schemaVersion": "umler.scene/1",
       "id": "scene_uml_use_case_shop",
-      "revision": 3,
+      "revision": 6,
       "meta": {
         "title": "UML Use Case — shop",
         "diagramKind": "uml-use-case",
         "createdAt": "2026-11-09T12:00:00.000Z",
-        "updatedAt": "2026-11-15T21:36:55.580Z",
+        "updatedAt": "2026-12-11T21:16:52.369Z",
         "appVersion": "0.1.0-step1",
         "description": "Step 1 schema fixture"
       },
@@ -2200,7 +2284,7 @@
           "kind": "actor",
           "name": "Customer",
           "frame": {
-            "x": -63,
+            "x": 63,
             "y": -18,
             "width": 72,
             "height": 126
@@ -2614,6 +2698,34 @@
           "storage": "project-file",
           "exportPath": "assets/brand.svg"
         }
+      },
+      "exportSettings": {
+        "page": {
+          "preset": "a4-portrait",
+          "customWidth": 210,
+          "customHeight": 297,
+          "unit": "mm",
+          "margins": {
+            "top": 0,
+            "right": 25,
+            "bottom": 0,
+            "left": 25
+          }
+        },
+        "zoom": 1,
+        "scope": "diagram",
+        "align": "center",
+        "rotation": 0,
+        "border": {
+          "enabled": false,
+          "color": "#111111",
+          "width": 0.75,
+          "padding": 6
+        },
+        "language": "tikz",
+        "diagramId": "fig-uml-use-case-shop",
+        "resourceFolder": "assets",
+        "excludeReferencePoints": false
       }
     },
     {
@@ -3195,17 +3307,45 @@
           "z": 10
         }
       },
-      "assets": {}
+      "assets": {},
+      "exportSettings": {
+        "page": {
+          "preset": "a4-portrait",
+          "customWidth": 210,
+          "customHeight": 297,
+          "unit": "mm",
+          "margins": {
+            "top": 0,
+            "right": 25,
+            "bottom": 0,
+            "left": 25
+          }
+        },
+        "zoom": 1,
+        "scope": "diagram",
+        "align": "center",
+        "rotation": 0,
+        "border": {
+          "enabled": false,
+          "color": "#111111",
+          "width": 0.75,
+          "padding": 6
+        },
+        "language": "tikz",
+        "diagramId": "fig-uml-state-machine-order",
+        "resourceFolder": "assets",
+        "excludeReferencePoints": false
+      }
     },
     {
       "schemaVersion": "umler.scene/1",
       "id": "scene_uml_communication_checkout",
-      "revision": 2,
+      "revision": 6,
       "meta": {
         "title": "UML Communication — checkout",
         "diagramKind": "uml-communication",
         "createdAt": "2026-11-09T12:00:00.000Z",
-        "updatedAt": "2026-11-15T21:08:54.001Z",
+        "updatedAt": "2026-12-11T21:19:23.585Z",
         "appVersion": "0.1.0-step1",
         "description": "Step 1 schema fixture"
       },
@@ -3422,6 +3562,141 @@
             "cornerRadius": 0,
             "padding": 6
           }
+        },
+        "arrow_f9d4c8a8": {
+          "id": "arrow_f9d4c8a8",
+          "kind": "circuitJunction",
+          "name": "create()",
+          "frame": {
+            "x": 248.45766583098504,
+            "y": 54.84733595976128,
+            "width": 36,
+            "height": 18
+          },
+          "z": 6,
+          "locked": false,
+          "visible": true,
+          "junctionStyle": "none",
+          "generatedBranch": true,
+          "measurement": {
+            "kind": "arrow",
+            "firstLabel": "",
+            "reverse": false,
+            "order": "1"
+          },
+          "rotation": 17.650124219930124,
+          "labelOffset": {
+            "x": 0,
+            "y": -24
+          },
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          }
+        },
+        "arrow_5f0ca70a": {
+          "id": "arrow_5f0ca70a",
+          "kind": "circuitJunction",
+          "name": "reserve()",
+          "frame": {
+            "x": 450,
+            "y": 171,
+            "width": 36,
+            "height": 18
+          },
+          "z": 6,
+          "locked": false,
+          "visible": true,
+          "junctionStyle": "none",
+          "generatedBranch": true,
+          "measurement": {
+            "kind": "arrow",
+            "firstLabel": "",
+            "reverse": false,
+            "order": "1.1"
+          },
+          "rotation": 90,
+          "labelOffset": {
+            "x": -60.666666666666686,
+            "y": -1.3333333333333428
+          },
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          }
+        },
+        "arrow_69d95d5b": {
+          "id": "arrow_69d95d5b",
+          "kind": "circuitJunction",
+          "name": "confirmed",
+          "frame": {
+            "x": 531,
+            "y": 171,
+            "width": 36,
+            "height": 18
+          },
+          "z": 6,
+          "locked": false,
+          "visible": true,
+          "junctionStyle": "none",
+          "generatedBranch": true,
+          "measurement": {
+            "kind": "arrow",
+            "firstLabel": "",
+            "reverse": false,
+            "order": "1.2"
+          },
+          "rotation": -90,
+          "labelOffset": {
+            "x": 52.66666666666663,
+            "y": -0.6666666666666572
+          },
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          }
         }
       },
       "edges": {
@@ -3460,23 +3735,7 @@
               "kind": "arrow"
             }
           },
-          "labels": [
-            {
-              "id": "label_comm_create",
-              "zone": "center",
-              "text": "1: create()",
-              "anchor": {
-                "kind": "edgePoint",
-                "t": 0.5
-              },
-              "offset": {
-                "x": 0,
-                "y": -12
-              },
-              "locked": false,
-              "visible": true
-            }
-          ],
+          "labels": [],
           "semantic": {
             "family": "communication",
             "sequence": "1",
@@ -3541,23 +3800,7 @@
               "kind": "arrow"
             }
           },
-          "labels": [
-            {
-              "id": "label_comm_reserve",
-              "zone": "center",
-              "text": "1.1: reserve()",
-              "anchor": {
-                "kind": "edgePoint",
-                "t": 0.5
-              },
-              "offset": {
-                "x": 0,
-                "y": -12
-              },
-              "locked": false,
-              "visible": true
-            }
-          ],
+          "labels": [],
           "semantic": {
             "family": "communication",
             "sequence": "1.1",
@@ -3622,23 +3865,7 @@
               "kind": "arrow"
             }
           },
-          "labels": [
-            {
-              "id": "label_comm_confirm",
-              "zone": "center",
-              "text": "1.2: confirmed",
-              "anchor": {
-                "kind": "edgePoint",
-                "t": 0.5
-              },
-              "offset": {
-                "x": 0,
-                "y": -12
-              },
-              "locked": false,
-              "visible": true
-            }
-          ],
+          "labels": [],
           "semantic": {
             "family": "communication",
             "sequence": "1.2",
@@ -3669,7 +3896,35 @@
           "z": 10
         }
       },
-      "assets": {}
+      "assets": {},
+      "exportSettings": {
+        "page": {
+          "preset": "a4-portrait",
+          "customWidth": 210,
+          "customHeight": 297,
+          "unit": "mm",
+          "margins": {
+            "top": 0,
+            "right": 25,
+            "bottom": 0,
+            "left": 25
+          }
+        },
+        "zoom": 1,
+        "scope": "diagram",
+        "align": "center",
+        "rotation": 0,
+        "border": {
+          "enabled": false,
+          "color": "#111111",
+          "width": 0.75,
+          "padding": 6
+        },
+        "language": "tikz",
+        "diagramId": "fig-uml-communication-checkout",
+        "resourceFolder": "assets",
+        "excludeReferencePoints": false
+      }
     },
     {
       "schemaVersion": "umler.scene/1",
@@ -5732,6 +5987,867 @@
         }
       },
       "assets": {}
+    },
+    {
+      "schemaVersion": "umler.scene/1",
+      "id": "scene_974d1e82",
+      "revision": 19,
+      "meta": {
+        "title": "Circuit diagram",
+        "diagramKind": "circuit",
+        "createdAt": "2026-12-11T21:20:08.011Z",
+        "updatedAt": "2026-12-11T21:21:01.285Z",
+        "appVersion": "0.1.0-step1",
+        "description": "Step 1 schema fixture"
+      },
+      "canvas": {
+        "grid": {
+          "size": 9,
+          "visible": true,
+          "majorEvery": 4,
+          "snapNodes": true,
+          "snapPorts": true,
+          "snapWaypoints": true,
+          "snapLabels": false,
+          "labelStep": 1
+        },
+        "background": "#ffffff",
+        "exportPadding": 18,
+        "minZoom": 0.2,
+        "maxZoom": 4,
+        "initialZoom": 1
+      },
+      "layout": {
+        "engine": "manual",
+        "direction": "TB",
+        "spacing": "normal",
+        "rankGap": 90,
+        "nodeGap": 54,
+        "edgeGap": 36,
+        "respectLocks": true,
+        "reduceCrossings": true,
+        "maxIterations": 12
+      },
+      "theme": {
+        "colors": {
+          "ink": "#111111",
+          "muted": "#555555",
+          "canvas": "#ffffff",
+          "grid": "#e8e5df",
+          "gridMajor": "#d7d2c8",
+          "selection": "#2563eb",
+          "port": "#0f766e",
+          "portActive": "#0d9488",
+          "warning": "#b45309"
+        },
+        "table": {
+          "fill": {
+            "color": "#ffffff"
+          },
+          "stroke": {
+            "color": "#111111",
+            "width": 0.75,
+            "pattern": "solid"
+          },
+          "text": {
+            "fontFamily": "Latin Modern Roman",
+            "fontSize": 10.5,
+            "color": "#111111",
+            "weight": 400
+          },
+          "headerFill": {
+            "color": "#f3f1eb"
+          },
+          "headerText": {
+            "fontFamily": "Latin Modern Roman",
+            "fontSize": 11.5,
+            "color": "#111111",
+            "weight": 700
+          },
+          "divider": {
+            "color": "#111111",
+            "width": 0.5,
+            "pattern": "solid"
+          },
+          "cornerRadius": 0,
+          "paddingX": 7,
+          "headerHeight": 29,
+          "rowHeight": 20,
+          "rowPaddingY": 2,
+          "sectionGap": 2
+        },
+        "shape": {
+          "fill": {
+            "color": "#ffffff"
+          },
+          "stroke": {
+            "color": "#111111",
+            "width": 0.75,
+            "pattern": "solid"
+          },
+          "text": {
+            "fontFamily": "Latin Modern Roman",
+            "fontSize": 10.5,
+            "color": "#111111",
+            "weight": 400
+          },
+          "cornerRadius": 0,
+          "padding": 6
+        },
+        "edge": {
+          "stroke": {
+            "color": "#111111",
+            "width": 0.75,
+            "pattern": "solid"
+          },
+          "labelText": {
+            "fontFamily": "Latin Modern Roman",
+            "fontSize": 9.5,
+            "color": "#111111",
+            "weight": 400
+          },
+          "labelFill": {
+            "color": "#ffffff"
+          },
+          "labelPadding": 2,
+          "labelInset": 18,
+          "arrowScale": 1
+        }
+      },
+      "nodes": {
+        "v1": {
+          "id": "v1",
+          "kind": "circuitComponent",
+          "name": "V_1",
+          "frame": {
+            "x": 72,
+            "y": 36,
+            "width": 36,
+            "height": 54
+          },
+          "z": 2,
+          "locked": false,
+          "visible": true,
+          "component": "voltage-source",
+          "rotation": 0,
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          }
+        },
+        "r1": {
+          "id": "r1",
+          "kind": "circuitComponent",
+          "name": "R_1",
+          "frame": {
+            "x": 144,
+            "y": 18,
+            "width": 54,
+            "height": 36
+          },
+          "z": 2,
+          "locked": false,
+          "visible": true,
+          "component": "resistor",
+          "rotation": 0,
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          }
+        },
+        "d1": {
+          "id": "d1",
+          "kind": "circuitComponent",
+          "name": "D_1",
+          "frame": {
+            "x": 180,
+            "y": 54,
+            "width": 36,
+            "height": 36
+          },
+          "z": 2,
+          "locked": false,
+          "visible": true,
+          "component": "led",
+          "rotation": 270,
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          }
+        },
+        "voltage-source_85d30d87": {
+          "id": "voltage-source_85d30d87",
+          "name": "",
+          "frame": {
+            "x": 135,
+            "y": -45,
+            "width": 36,
+            "height": 54
+          },
+          "z": 2,
+          "locked": false,
+          "visible": true,
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          },
+          "kind": "circuitComponent",
+          "component": "voltage-source",
+          "rotation": 0
+        },
+        "coil_d5efc264": {
+          "id": "coil_d5efc264",
+          "name": "L_1",
+          "frame": {
+            "x": 45,
+            "y": -45,
+            "width": 54,
+            "height": 36
+          },
+          "z": 2,
+          "locked": false,
+          "visible": true,
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          },
+          "kind": "circuitComponent",
+          "component": "coil",
+          "rotation": 0
+        },
+        "junction_fe577a41": {
+          "id": "junction_fe577a41",
+          "kind": "circuitJunction",
+          "name": "A",
+          "frame": {
+            "x": 117,
+            "y": -63,
+            "width": 18,
+            "height": 18
+          },
+          "z": 3,
+          "locked": false,
+          "visible": true,
+          "junctionStyle": "filled",
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          }
+        },
+        "mosfet-n_073f72af": {
+          "id": "mosfet-n_073f72af",
+          "name": "Q_1",
+          "frame": {
+            "x": 207,
+            "y": -27,
+            "width": 54,
+            "height": 54
+          },
+          "z": 2,
+          "locked": false,
+          "visible": true,
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          },
+          "kind": "circuitComponent",
+          "component": "mosfet-n",
+          "rotation": 0
+        },
+        "junction_4109faa5": {
+          "id": "junction_4109faa5",
+          "name": "I_1",
+          "frame": {
+            "x": 261,
+            "y": 45,
+            "width": 36,
+            "height": 36
+          },
+          "z": 6,
+          "locked": false,
+          "visible": true,
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          },
+          "kind": "circuitJunction",
+          "junctionStyle": "filled",
+          "labelOffset": {
+            "x": 0,
+            "y": 0
+          },
+          "generatedBranch": true,
+          "measurement": {
+            "kind": "loop-current",
+            "firstLabel": "1",
+            "reverse": false
+          },
+          "rotation": 0
+        },
+        "junction_3a7890e6": {
+          "id": "junction_3a7890e6",
+          "kind": "circuitJunction",
+          "name": "U_1",
+          "frame": {
+            "x": 153,
+            "y": -27.000000000000004,
+            "width": 36,
+            "height": 18
+          },
+          "z": 6,
+          "locked": false,
+          "visible": true,
+          "junctionStyle": "none",
+          "style": {
+            "fill": {
+              "color": "#ffffff"
+            },
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "text": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 10.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "cornerRadius": 0,
+            "padding": 6
+          },
+          "labelOffset": {
+            "x": 15.762621296026083,
+            "y": -12.603573966829995
+          },
+          "generatedBranch": true,
+          "measurement": {
+            "kind": "voltage",
+            "firstLabel": "U_1",
+            "reverse": false
+          },
+          "rotation": 90
+        }
+      },
+      "edges": {
+        "wire_v_r": {
+          "id": "wire_v_r",
+          "source": {
+            "target": "node",
+            "nodeId": "v1",
+            "port": {
+              "kind": "pin",
+              "pinId": "+"
+            }
+          },
+          "target": {
+            "target": "node",
+            "nodeId": "r1",
+            "port": {
+              "kind": "pin",
+              "pinId": "A"
+            }
+          },
+          "routing": {
+            "mode": "straight",
+            "avoidObstacles": true,
+            "obstaclePadding": 9,
+            "stubLength": 9,
+            "waypoints": []
+          },
+          "markers": {
+            "source": {
+              "family": "none",
+              "kind": "none"
+            },
+            "target": {
+              "family": "none",
+              "kind": "none"
+            }
+          },
+          "labels": [],
+          "semantic": {
+            "family": "circuit"
+          },
+          "style": {
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "labelText": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 9.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "labelFill": {
+              "color": "#ffffff"
+            },
+            "labelPadding": 2,
+            "labelInset": 18,
+            "arrowScale": 1
+          },
+          "locked": false,
+          "visible": true,
+          "z": 10
+        },
+        "wire_r_d": {
+          "id": "wire_r_d",
+          "source": {
+            "target": "node",
+            "nodeId": "r1",
+            "port": {
+              "kind": "pin",
+              "pinId": "B"
+            }
+          },
+          "target": {
+            "target": "node",
+            "nodeId": "d1",
+            "port": {
+              "kind": "pin",
+              "pinId": "B"
+            }
+          },
+          "routing": {
+            "mode": "straight",
+            "avoidObstacles": true,
+            "obstaclePadding": 9,
+            "stubLength": 9,
+            "waypoints": []
+          },
+          "markers": {
+            "source": {
+              "family": "none",
+              "kind": "none"
+            },
+            "target": {
+              "family": "none",
+              "kind": "none"
+            }
+          },
+          "labels": [],
+          "semantic": {
+            "family": "circuit"
+          },
+          "style": {
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "labelText": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 9.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "labelFill": {
+              "color": "#ffffff"
+            },
+            "labelPadding": 2,
+            "labelInset": 18,
+            "arrowScale": 1
+          },
+          "locked": false,
+          "visible": true,
+          "z": 10
+        },
+        "wire_d_n": {
+          "id": "wire_d_n",
+          "source": {
+            "target": "node",
+            "nodeId": "d1",
+            "port": {
+              "kind": "pin",
+              "pinId": "A"
+            }
+          },
+          "target": {
+            "target": "node",
+            "nodeId": "v1",
+            "port": {
+              "kind": "pin",
+              "pinId": "−"
+            }
+          },
+          "routing": {
+            "mode": "straight",
+            "avoidObstacles": true,
+            "obstaclePadding": 9,
+            "stubLength": 9,
+            "waypoints": []
+          },
+          "markers": {
+            "source": {
+              "family": "none",
+              "kind": "none"
+            },
+            "target": {
+              "family": "none",
+              "kind": "none"
+            }
+          },
+          "labels": [],
+          "semantic": {
+            "family": "circuit",
+            "net": "out"
+          },
+          "style": {
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "labelText": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 9.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "labelFill": {
+              "color": "#ffffff"
+            },
+            "labelPadding": 2,
+            "labelInset": 18,
+            "arrowScale": 1
+          },
+          "locked": false,
+          "visible": true,
+          "z": 10
+        },
+        "edge_873b9b0a": {
+          "id": "edge_873b9b0a",
+          "source": {
+            "target": "node",
+            "nodeId": "coil_d5efc264",
+            "port": {
+              "kind": "pin",
+              "pinId": "B"
+            }
+          },
+          "target": {
+            "target": "node",
+            "nodeId": "junction_fe577a41",
+            "port": {
+              "kind": "center"
+            }
+          },
+          "routing": {
+            "mode": "straight",
+            "avoidObstacles": false,
+            "obstaclePadding": 0,
+            "stubLength": 0,
+            "waypoints": []
+          },
+          "markers": {
+            "source": {
+              "family": "none",
+              "kind": "none"
+            },
+            "target": {
+              "family": "none",
+              "kind": "none"
+            }
+          },
+          "labels": [],
+          "semantic": {
+            "family": "circuit"
+          },
+          "style": {
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "labelText": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 9.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "labelFill": {
+              "color": "#ffffff"
+            },
+            "labelPadding": 2,
+            "labelInset": 18,
+            "arrowScale": 1
+          },
+          "locked": false,
+          "visible": true,
+          "z": 10
+        },
+        "edge_0aa0c98f": {
+          "id": "edge_0aa0c98f",
+          "source": {
+            "target": "node",
+            "nodeId": "junction_fe577a41",
+            "port": {
+              "kind": "center"
+            }
+          },
+          "target": {
+            "target": "node",
+            "nodeId": "voltage-source_85d30d87",
+            "port": {
+              "kind": "pin",
+              "pinId": "+"
+            }
+          },
+          "routing": {
+            "mode": "straight",
+            "avoidObstacles": false,
+            "obstaclePadding": 0,
+            "stubLength": 0,
+            "waypoints": []
+          },
+          "markers": {
+            "source": {
+              "family": "none",
+              "kind": "none"
+            },
+            "target": {
+              "family": "none",
+              "kind": "none"
+            }
+          },
+          "labels": [],
+          "semantic": {
+            "family": "circuit"
+          },
+          "style": {
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "labelText": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 9.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "labelFill": {
+              "color": "#ffffff"
+            },
+            "labelPadding": 2,
+            "labelInset": 18,
+            "arrowScale": 1
+          },
+          "locked": false,
+          "visible": true,
+          "z": 10
+        },
+        "edge_e385f4c8": {
+          "id": "edge_e385f4c8",
+          "source": {
+            "target": "node",
+            "nodeId": "voltage-source_85d30d87",
+            "port": {
+              "kind": "pin",
+              "pinId": "−"
+            }
+          },
+          "target": {
+            "target": "node",
+            "nodeId": "mosfet-n_073f72af",
+            "port": {
+              "kind": "pin",
+              "pinId": "G"
+            }
+          },
+          "routing": {
+            "mode": "straight",
+            "avoidObstacles": false,
+            "obstaclePadding": 0,
+            "stubLength": 0,
+            "waypoints": []
+          },
+          "markers": {
+            "source": {
+              "family": "none",
+              "kind": "none"
+            },
+            "target": {
+              "family": "none",
+              "kind": "none"
+            }
+          },
+          "labels": [],
+          "semantic": {
+            "family": "circuit"
+          },
+          "style": {
+            "stroke": {
+              "color": "#111111",
+              "width": 0.75,
+              "pattern": "solid"
+            },
+            "labelText": {
+              "fontFamily": "Latin Modern Roman",
+              "fontSize": 9.5,
+              "color": "#111111",
+              "weight": 400
+            },
+            "labelFill": {
+              "color": "#ffffff"
+            },
+            "labelPadding": 2,
+            "labelInset": 18,
+            "arrowScale": 1
+          },
+          "locked": false,
+          "visible": true,
+          "z": 10
+        }
+      },
+      "assets": {},
+      "circuit": {
+        "standard": "iec",
+        "crossings": "bridge",
+        "bridgeRadius": 6
+      },
+      "exportSettings": {
+        "page": {
+          "preset": "a4-portrait",
+          "customWidth": 210,
+          "customHeight": 297,
+          "unit": "mm",
+          "margins": {
+            "top": 0,
+            "right": 25,
+            "bottom": 0,
+            "left": 25
+          }
+        },
+        "zoom": 1,
+        "scope": "diagram",
+        "align": "center",
+        "rotation": 0,
+        "border": {
+          "enabled": false,
+          "color": "#111111",
+          "width": 0.75,
+          "padding": 6
+        },
+        "language": "tikz",
+        "diagramId": "fig-circuit-diagram",
+        "resourceFolder": "assets",
+        "excludeReferencePoints": false
+      }
     }
   ],
   "assets": {
